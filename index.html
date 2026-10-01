@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A source-transparent atlas of NYC street trees, heat vulnerability, and flood vulnerability on their native official geographies." />
+  <meta name="author" content="Jessie You" />
   <title>NYC Environmental Atlas | Neighborhood Data</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -287,7 +289,7 @@
     /* Change with arrow */
     .change-arrow { font-size: 1.1em; margin-right: 2px; }
 
-    /* Comparison bar (density vs avg, income rank, etc.) */
+    /* Comparison bar for neighborhood metrics */
     .cmp-section { margin-bottom: 12px; }
     .cmp-label-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
     .cmp-label { font-family: var(--mono); font-size: 0.54rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
@@ -654,10 +656,10 @@
           <span>·</span>
           <a href="https://data.cityofnewyork.us/d/mrjc-v9pm" target="_blank" rel="noopener">NYC Flood Vulnerability Index</a>
         </div>
-        <a class="footer-credit" href="https://github.com/j3ssc0des/Enviromental-Equity-In-NYC" target="_blank" rel="noopener" style="color:var(--green);text-decoration:none;">View on GitHub</a>
+        <a class="footer-credit" href="https://github.com/j3ssc0des/Environmental-Equity-In-NYC" target="_blank" rel="noopener" style="color:var(--green);text-decoration:none;">View on GitHub</a>
       </div>
       <div class="footer-row">
-        <div class="footer-credit">Built with Python, GeoPandas &amp; Folium. Deployed via GitHub Pages.</div>
+        <div class="footer-credit">Created by Jessie You · Built with Python, GeoPandas &amp; Folium · Deployed via GitHub Pages.</div>
       </div>
       <div class="footer-note">
         The published snapshot is rebuilt from declared public sources. See <a href="docs/methodology.md">methodology</a> and <a href="docs/data-catalog.md">data catalog</a>. Automated checks detect schema drift, duplicates, low coverage, and non-residential ranking leaks.
@@ -1619,7 +1621,7 @@ function setFloodData(rows) {
 async function extractNeighborhoodData() {
   const urls = [
     'data/processed/nta_environmental_snapshot.geojson',
-    'https://j3ssc0des.github.io/Enviromental-Equity-In-NYC/data/processed/nta_environmental_snapshot.geojson',
+    'https://j3ssc0des.github.io/Environmental-Equity-In-NYC/data/processed/nta_environmental_snapshot.geojson',
   ];
   const errors = [];
   for (const url of urls) {
@@ -1645,7 +1647,7 @@ async function extractNeighborhoodData() {
 async function extractHeatData() {
   const urls = [
     'data/processed/nta2020_heat_vulnerability.geojson',
-    'https://j3ssc0des.github.io/Enviromental-Equity-In-NYC/data/processed/nta2020_heat_vulnerability.geojson',
+    'https://j3ssc0des.github.io/Environmental-Equity-In-NYC/data/processed/nta2020_heat_vulnerability.geojson',
   ];
   const errors = [];
   for (const url of urls) {
@@ -1668,7 +1670,7 @@ async function extractHeatData() {
 async function extractFloodData() {
   const urls = [
     'data/processed/census_tract_flood_vulnerability.geojson',
-    'https://j3ssc0des.github.io/Enviromental-Equity-In-NYC/data/processed/census_tract_flood_vulnerability.geojson',
+    'https://j3ssc0des.github.io/Environmental-Equity-In-NYC/data/processed/census_tract_flood_vulnerability.geojson',
   ];
   for (const url of urls) {
     try {

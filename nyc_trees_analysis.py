@@ -3,7 +3,7 @@
 #!/usr/bin/env python3
 """
 ╔══════════════════════════════════════════════════════════════════╗
-║   NYC STREET TREE CENSUS  ·  Green Space Inequity Analysis       ║
+║   NYC ENVIRONMENTAL ATLAS  ·  Official Public Data               ║
 ║   Data: NYC Open Data 2005 & 2015 Street Tree Census             ║
 ║   Tools: Python · Pandas · GeoPandas · Folium                    ║
 ╚══════════════════════════════════════════════════════════════════╝
@@ -34,7 +34,7 @@ OUTPUT_FLOOD_DATA = "data/processed/census_tract_flood_vulnerability.geojson"
 # ────────────────────────────────────────────────────────────────
 
 print("=" * 65)
-print("  🌳  NYC Green Space Inequity: Street Tree Census Analysis")
+print("  🌳  NYC Environmental Atlas")
 print("=" * 65)
 
 

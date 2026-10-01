@@ -1,23 +1,40 @@
 # NYC Environmental Atlas
 
-[View the deployed site](https://j3ssc0des.github.io/Enviromental-Equity-In-NYC)
+[View the deployed site](https://j3ssc0des.github.io/Environmental-Equity-In-NYC)
 
-An expanding, source-transparent atlas of New York City environmental conditions. It currently presents the 2005–06 and 2015–16 NYC Street Tree Censuses on 2010 Neighborhood Tabulation Areas and NYC DOHMH's official 2023 Heat Vulnerability Index on its native 2020 NTA geography.
+Created by [Jessie You](https://github.com/j3ssc0des).
+
+An expanding, source-transparent atlas of New York City environmental conditions. It currently presents the 2005–06 and 2015–16 NYC Street Tree Censuses, NYC DOHMH's official 2023 Heat Vulnerability Index, and NYC's Flood Vulnerability Index on their native official geographies.
+
+## Research objective
+
+This project asks how neighborhood-scale environmental conditions vary across New York City and how public data can be compared without erasing differences in geography, time period, or measurement. It is designed as an exploratory research and communication tool—not a causal analysis, risk assessment, or official equity designation.
+
+The current release focuses on three questions:
+
+- How did recorded street-tree counts and density change between the 2005–06 and 2015–16 censuses?
+- How does the official 2023 Heat Vulnerability Index vary across 2020 NTAs?
+- How does NYC's official Flood Vulnerability Index vary across census tracts and future storm-surge scenarios?
 
 ## Current module
 
 - Street-tree counts and density
 - Historical tree-count change
 - Official 2023 Heat Vulnerability Index scores and published component values
-- Separate, explicitly labeled 2010 and 2020 NTA geographies
+- Official present and future Flood Vulnerability Index scenario values
+- Separate, explicitly labeled 2010 NTA, 2020 NTA, and census-tract geographies
 - A compact map-first interface with expandable neighborhood details
 - A persistent interpretation sidebar with source-bound neighborhood narratives
 - A predictive, keyboard-accessible neighborhood search that preserves location across metrics
-- Combined location reports with separate 2010 tree and 2020 heat records
+- Combined location reports with separate tree, heat, and flood records
 - A deterministic explanation engine that runs entirely in the browser with no API key or usage fees
 - Validated GeoJSON products used by the map, findings, downloads, and localhost preview
 
 Street trees are not total canopy, and an HVI score of 1 does not mean no heat risk. Read [methodology](docs/methodology.md) before interpreting results.
+
+## Research use
+
+The atlas prioritizes reproducibility and interpretive caution. Source datasets are registered in `data/sources.json`; derived products are validated before deployment; and descriptive comparisons are kept separate from causal or policy claims. The [methodology](docs/methodology.md) documents geographic compatibility, missingness, transformations, and limitations.
 
 ## Roadmap
 
@@ -58,3 +75,8 @@ Then open `http://127.0.0.1:8000/`. The interface reads validated GeoJSON direct
 - [2010 tract-to-NTA crosswalk](https://data.cityofnewyork.us/d/8ius-dhrr)
 - [NYC DOHMH Heat Vulnerability Index 2023](https://a816-dohbesp.nyc.gov/IndicatorPublic/data-features/hvi/)
 - [NYC Planning 2020 Neighborhood Tabulation Areas](https://data.cityofnewyork.us/d/9nt8-h7nd)
+- [NYC Flood Vulnerability Index](https://data.cityofnewyork.us/d/mrjc-v9pm)
+
+## License
+
+Code is released under the [MIT License](LICENSE). Source datasets remain subject to the terms of their respective publishers.
