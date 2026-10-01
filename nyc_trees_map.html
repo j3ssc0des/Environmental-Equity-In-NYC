@@ -166,25 +166,13 @@
             );
 
 
-            var tile_layer_efc075144ee809b77776b29bf033fac1 = L.tileLayer(
-                "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-                {"attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors \u0026copy; \u003ca href=\"https://carto.com/attributions\"\u003eCARTO\u003c/a\u003e", "detectRetina": false, "maxNativeZoom": 20, "maxZoom": 20, "minZoom": 0, "noWrap": false, "opacity": 1, "subdomains": "abcd", "tms": false}
-            );
-
-
-            tile_layer_efc075144ee809b77776b29bf033fac1.addTo(map_4776d3f6f27ff6743a67e366d657d207);
-
-
-            var tile_layer_f3e614e2ac10943c00a48e666e46be02 = L.tileLayer(
-                "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-                {"attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors \u0026copy; \u003ca href=\"https://carto.com/attributions\"\u003eCARTO\u003c/a\u003e", "detectRetina": false, "maxNativeZoom": 20, "maxZoom": 20, "minZoom": 0, "noWrap": false, "opacity": 1, "subdomains": "abcd", "tms": false}
-            );
-
-
             var tile_layer_477216bd2f09ff0c820c390a8b5d4f73 = L.tileLayer(
                 "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
                 {"attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors", "detectRetina": false, "maxNativeZoom": 19, "maxZoom": 19, "minZoom": 0, "noWrap": false, "opacity": 1, "subdomains": "abc", "tms": false}
             );
+
+
+            tile_layer_477216bd2f09ff0c820c390a8b5d4f73.addTo(map_4776d3f6f27ff6743a67e366d657d207);
 
 
             var feature_group_4b3200beb166863a6c68b66a92854297 = L.featureGroup(
@@ -498,9 +486,6 @@
 
             var layer_control_a42df37853034a1ea2f1adc7721dc58e_layers = {
                 base_layers : {
-                    "Dark (default)" : tile_layer_efc075144ee809b77776b29bf033fac1,
-                    "Light" : tile_layer_f3e614e2ac10943c00a48e666e46be02,
-                    "Street Map" : tile_layer_477216bd2f09ff0c820c390a8b5d4f73,
                 },
                 overlays :  {
                     "Tree Density (2015)" : feature_group_4b3200beb166863a6c68b66a92854297,

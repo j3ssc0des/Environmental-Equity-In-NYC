@@ -26,6 +26,8 @@ NYC DOHMH annual PM2.5 estimates are published for health geographies such as UH
 
 The atlas displays NYC DOHMH's official 2023 Heat Vulnerability Index directly. The source file's 2020 NTA codes are joined directly to NYC Planning's 2020 NTA polygons. No crosswalk, interpolation, or project-created neighborhood heat score is used. HVI ranges from 1 (lowest relative vulnerability) to 5 (highest); a lower score does not mean no heat risk. Surface temperature, green space, and household air-conditioning values shown in the panel are the values published in the same official HVI file.
 
+Green space and household air conditioning describe different dimensions of heat vulnerability. Green space is an outdoor environmental indicator; household AC is an area-level estimate of access to indoor cooling. The green-space percentage is not labeled or interpreted as tree-canopy coverage. Likewise, the separate Street Tree Census layer reports counts and density of recorded street trees, not canopy area. These measures must remain separately labeled and must not be substituted for one another.
+
 ## Interpretation
 
 Mapped associations do not prove that trees caused heat outcomes or that observed differences reflect a specific investment history.

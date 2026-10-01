@@ -543,15 +543,15 @@
                   <div class="sec-val neutral" id="tp-heat-temp"></div>
                 </div>
                 <div class="sec-box">
-                  <div class="sec-label">Green space</div>
+                  <div class="sec-label">Outdoor green space</div>
                   <div class="sec-val neutral" id="tp-heat-green"></div>
                 </div>
                 <div class="sec-box">
-                  <div class="sec-label">Households with AC</div>
+                  <div class="sec-label">Household AC access</div>
                   <div class="sec-val neutral" id="tp-heat-ac"></div>
                 </div>
               </div>
-              <div class="score-note">Published directly by NYC DOHMH on 2020 NTA boundaries. No project crosswalk or estimated neighborhood score is used.</div>
+              <div class="score-note">Two distinct HVI components: green space describes the outdoor environment; household AC describes access to indoor cooling. Green space is not tree-canopy coverage, and the separate tree layer counts street trees rather than canopy.</div>
             </div>
 
             <div class="tab-panel" id="tp-flood">
@@ -1037,8 +1037,8 @@ async function downloadNeighborhoodReport() {
         `2020 NTA code: ${heatRecord.nta_code || 'Not available'}`,
         `Official 2023 HVI score: ${formatReportNumber(heatRecord.hvi_score)} of 5`,
         `Published surface temperature: ${formatReportNumber(heatRecord.surface_temp_f, '°F')}`,
-        `Published green space: ${formatReportNumber(heatRecord.greenspace_pct, '%')}`,
-        `Published households with AC: ${formatReportNumber(heatRecord.households_ac_pct, '%')}`,
+        `Outdoor environment - published green space (not tree canopy): ${formatReportNumber(heatRecord.greenspace_pct, '%')}`,
+        `Household adaptation - published households with AC: ${formatReportNumber(heatRecord.households_ac_pct, '%')}`,
         '',
         'HEAT ANALYSIS',
         buildInterpretation(heatRecord, 'heat', refs).text
@@ -1064,6 +1064,7 @@ async function downloadNeighborhoodReport() {
       'Heat: NYC DOHMH 2023 Heat Vulnerability Index on 2020 NTAs.',
       'Flood: NYC MOCEJ Flood Vulnerability Index on census tracts; missing scenario scores are not zero risk.',
       'Street-tree counts exclude park trees, private trees, forest, wetlands, and total canopy.',
+      'HVI green space is an outdoor environmental measure; households with AC is a household cooling-access measure. Neither is tree-canopy coverage.',
       'HVI is a relative area-level index and does not predict an individual health outcome.',
       'Location matching is a navigation aid, not a geographic data crosswalk.',
       'https://data.cityofnewyork.us/d/uvpi-gqnh',

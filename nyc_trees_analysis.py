@@ -414,9 +414,11 @@ m = folium.Map(
 min_lon, min_lat, max_lon, max_lat = gdf_wgs.total_bounds
 m.fit_bounds([[min_lat, min_lon], [max_lat, max_lon]], padding=(12, 12))
 
-folium.TileLayer("CartoDB dark_matter",  name="Dark (default)", show=True).add_to(m)
-folium.TileLayer("CartoDB positron",     name="Light", show=False).add_to(m)
-folium.TileLayer("OpenStreetMap",        name="Street Map", show=False).add_to(m)
+# Use one public street basemap. It is intentionally excluded from the layer
+# picker because visitors do not need to choose a basemap.
+folium.TileLayer(
+    "OpenStreetMap", name="Street Map", show=True, control=False
+).add_to(m)
 
 # ── GeoJson layer factory ────────────────────────────────────────
 def make_layer(value_col, colormap, layer_name, show=False, frame=None):

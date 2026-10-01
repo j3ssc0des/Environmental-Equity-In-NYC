@@ -197,6 +197,8 @@ test('combined report contains separate tree and heat records', async ({ page },
   expect(report).toContain('SECTION 1 - STREET TREES (NATIVE 2010 NTA)');
   expect(report).toContain('SECTION 2 - HEAT VULNERABILITY (NATIVE 2020 NTA)');
   expect(report).toContain('SECTION 3 - FLOOD VULNERABILITY (NATIVE CENSUS TRACT)');
+  expect(report).toContain('published green space (not tree canopy)');
+  expect(report).toContain('Household adaptation - published households with AC');
   expect(report).toContain('2010 NTA code:');
   expect(report).toContain('2020 NTA code:');
   expect(report).not.toContain('No official tree NTA record could be resolved');

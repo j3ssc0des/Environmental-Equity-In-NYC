@@ -108,8 +108,8 @@ function heatInterpretation(p, references) {
   const acMedian = median(rows.map(row => row.households_ac_pct));
   const components = [
     `surface temperature is ${relativePhrase(p.surface_temp_f, surfaceMedian)} the HVI-area median (${formatNumber(p.surface_temp_f, 1)}°F vs ${formatNumber(surfaceMedian, 1)}°F)`,
-    `green space is ${relativePhrase(p.greenspace_pct, greenMedian)} the median (${formatNumber(p.greenspace_pct, 1)}% vs ${formatNumber(greenMedian, 1)}%)`,
-    `households with AC are ${relativePhrase(p.households_ac_pct, acMedian)} the median (${formatNumber(p.households_ac_pct, 1)}% vs ${formatNumber(acMedian, 1)}%)`,
+    `outdoor green space is ${relativePhrase(p.greenspace_pct, greenMedian)} the median (${formatNumber(p.greenspace_pct, 1)}% vs ${formatNumber(greenMedian, 1)}%); this is not tree-canopy coverage`,
+    `household AC access is ${relativePhrase(p.households_ac_pct, acMedian)} the median (${formatNumber(p.households_ac_pct, 1)}% vs ${formatNumber(acMedian, 1)}%); this describes access to indoor cooling`,
   ];
   const distribution = sameScore ? `; ${sameScore} of ${rows.length} covered NTAs share that score` : '';
 

@@ -53,6 +53,8 @@ test('official HVI records retain their published geography and bounded scores',
     assert.match(result.text, /2020 NTA geography/);
     assert.match(result.text, /does not mean no heat risk/);
     assert.match(result.text, /HVI-area median/);
+    assert.match(result.text, /not tree-canopy coverage/);
+    assert.match(result.text, /access to indoor cooling/);
     assert.equal(result.sources[0].label, 'NYC DOHMH Heat Vulnerability Index 2023');
   }
 });

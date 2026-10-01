@@ -59,6 +59,7 @@ else:
         if any(p.get(field) is not None and (not isinstance(p[field],int) or not 1<=p[field]<=5) for p in flood_props):
             errors.append(f"FVI field {field} is outside the official 1-5 range")
 html=(ROOT/"index.html").read_text()
+map_html=(ROOT/"nyc_trees_map.html").read_text()
 for forbidden in (">LIVE<", "hazardous", "safe limit", "receive less investment",
                   "LOWER RISK", "NYC Healthy Benchmark", "investment_eligible !== false", "\u2014"):
     if forbidden.lower() in html.lower(): errors.append(f"unsupported UI language remains: {forbidden}")
@@ -75,6 +76,12 @@ for required in ("data/processed/nta_environmental_snapshot.geojson",
 pipeline=(ROOT/"nyc_trees_analysis.py").read_text()
 for forbidden in ("Heat Risk:", "Urban Heat Vulnerability", "Underserved Index"):
     if forbidden in pipeline: errors.append(f"unsupported map language remains: {forbidden}")
+for forbidden in ("CartoDB dark_matter", "CartoDB positron"):
+    if forbidden in pipeline: errors.append(f"retired basemap remains in build: {forbidden}")
+for forbidden in ("basemaps.cartocdn.com", "Dark (default)", '"Light"'):
+    if forbidden in map_html: errors.append(f"retired basemap remains in generated map: {forbidden}")
+if "https://tile.openstreetmap.org/{z}/{x}/{y}.png" not in map_html:
+    errors.append("OpenStreetMap street basemap is missing")
 interpretation=(ROOT/"assets/interpretation.mjs").read_text()
 for required in ("buildInterpretation", "official 2023 Heat Vulnerability Index score",
                  "standard neighborhood NTAs", "borough’s area-weighted density",
