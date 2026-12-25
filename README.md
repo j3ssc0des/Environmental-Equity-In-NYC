@@ -49,7 +49,7 @@ The optional interpretation disclosure uses transparent rules, links directly to
 ## Reliability
 
 - `data/sources.json` is the source registry.
-- The project data-audit skill checks availability and schema drift.
+- `scripts/audit_sources.py` checks availability and schema drift.
 - Pull requests build from official sources and validate output without deploying.
 - `main` deploys to GitHub Pages only after rebuilding, validating, and passing the browser tests.
 - A weekly scheduled build detects upstream changes.
@@ -62,7 +62,7 @@ The optional interpretation disclosure uses transparent rules, links directly to
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python .skillshare/skills/audit-nyc-environment-data/scripts/audit_sources.py
+python scripts/audit_sources.py
 python nyc_trees_analysis.py
 python scripts/validate_build.py
 npm test

@@ -48,7 +48,7 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Audit upstream schemas
-        run: python3 .skillshare/skills/audit-nyc-environment-data/scripts/audit_sources.py
+        run: python3 scripts/audit_sources.py
 
       - name: Generate map
         run: python3 nyc_trees_analysis.py
