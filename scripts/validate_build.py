@@ -55,6 +55,11 @@ else:
     if len({p.get("geoid") for p in flood_props})!=len(flood_features): errors.append("duplicate FVI tract GEOIDs detected")
     if any(p.get("data_mode")!="official" or p.get("dataset_geography")!="CensusTract" for p in flood_props):
         errors.append("non-official or transformed FVI geography detected")
+    def expected_tract_name(geoid):
+        suffix="" if geoid[9:]=="00" else f".{geoid[9:]}"
+        return f"Census tract {int(geoid[5:9])}{suffix}"
+    misnamed=[p.get("geoid") for p in flood_props if p.get("tract_name")!=expected_tract_name(str(p.get("geoid")))]
+    if misnamed: errors.append(f"{len(misnamed)} FVI tract names do not match their GEOIDs, e.g. {misnamed[:3]}")
     for field in ("fshri","ss_cur","ss_50s","ss_80s","tid_20s","tid_50s","tid_80s"):
         if any(p.get(field) is not None and (not isinstance(p[field],int) or not 1<=p[field]<=5) for p in flood_props):
             errors.append(f"FVI field {field} is outside the official 1-5 range")

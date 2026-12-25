@@ -83,6 +83,16 @@ test('official FVI records preserve missing scenarios without calling them zero 
   }
 });
 
+test('census tract names keep every digit of the tract number', () => {
+  const names = new Map(floodRows.map(row => [row.geoid, row.tract_name]));
+  assert.equal(names.get('36047058000'), 'Census tract 580');
+  assert.equal(names.get('36047019000'), 'Census tract 190');
+  for (const [geoid, name] of names) {
+    const suffix = geoid.slice(9) === '00' ? '' : `.${geoid.slice(9)}`;
+    assert.equal(name, `Census tract ${Number(geoid.slice(5, 9))}${suffix}`);
+  }
+});
+
 test('every published neighborhood and metric produces safe, bounded prose', () => {
   for (const row of rows) {
     for (const metric of ['trees']) {

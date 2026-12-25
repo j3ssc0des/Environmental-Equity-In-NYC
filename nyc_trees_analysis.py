@@ -64,6 +64,12 @@ def _assert_unique_nta(frame, stage):
     if len(duplicates):
         raise ValueError(f"Duplicate NTA codes after {stage}: {sorted(duplicates.tolist())}")
 
+def _tract_name(geoid):
+    """Format an 11-digit tract GEOID, e.g. 36047058000 -> 'Census tract 580'."""
+    geoid = str(geoid)
+    number, suffix = geoid[5:9].lstrip("0") or "0", geoid[9:]
+    return f"Census tract {number}" + (f".{suffix}" if suffix != "00" else "")
+
 # ── Official source fetch ─────────────────────────────────────────────────
 live_ok = False
 tree_2005_unassigned_count = 0
@@ -249,7 +255,7 @@ try:
         flood_gdf[field] = pd.to_numeric(flood_gdf[field], errors="coerce").astype("Int64")
         if not flood_gdf[field].dropna().between(1, 5).all():
             raise ValueError(f"Official FVI field {field} falls outside the published 1–5 range")
-    flood_gdf["tract_name"] = flood_gdf["geoid"].map(lambda value: f"Census tract {str(value)[5:9].lstrip('0') or '0'}.{str(value)[9:]}".rstrip(".0"))
+    flood_gdf["tract_name"] = flood_gdf["geoid"].map(_tract_name)
     flood_gdf["dataset_geography"] = "CensusTract"
     flood_gdf["data_mode"] = "official"
     flood_gdf["fvi_source_release"] = 2024
