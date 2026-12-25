@@ -16,6 +16,10 @@ The current release focuses on three questions:
 - How does the official 2023 Heat Vulnerability Index vary across 2020 NTAs?
 - How does NYC's official Flood Vulnerability Index vary across census tracts and future storm-surge scenarios?
 
+### What this does not measure yet
+
+Despite the repository name, the atlas does not currently include income, race, or other demographic data. It shows how environmental conditions vary by place, not who is affected or whether those conditions are equitable. Income context is planned; see the [data catalog](docs/data-catalog.md).
+
 ## Current module
 
 - Street-tree counts and density
@@ -45,9 +49,9 @@ The optional interpretation disclosure uses transparent rules, links directly to
 ## Reliability
 
 - `data/sources.json` is the source registry.
-- The project data-audit skill checks availability and schema drift.
+- `scripts/audit_sources.py` checks availability and schema drift.
 - Pull requests build from official sources and validate output without deploying.
-- `main` deploys to GitHub Pages only after rebuilding and validating.
+- `main` deploys to GitHub Pages only after rebuilding, validating, and passing the browser tests.
 - A weekly scheduled build detects upstream changes.
 - Builds fail closed when an official source is unavailable; there is no demo fallback.
 - Playwright exercises metric switching, legends, map clicks, search replacement, report downloads, and mobile layout in Chromium.
@@ -58,7 +62,7 @@ The optional interpretation disclosure uses transparent rules, links directly to
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python .skillshare/skills/audit-nyc-environment-data/scripts/audit_sources.py
+python scripts/audit_sources.py
 python nyc_trees_analysis.py
 python scripts/validate_build.py
 npm test

@@ -4,7 +4,7 @@ import csv, io, json, subprocess, sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources.json"
 REPORT = ROOT / "data" / "metadata" / "source-audit.json"
 ACS_CACHE = ROOT / "data" / "raw" / "acs_income.json"
