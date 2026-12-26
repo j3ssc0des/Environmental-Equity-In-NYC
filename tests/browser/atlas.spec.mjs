@@ -31,6 +31,7 @@ test('metric switch preserves location and synchronizes the heat legend', async 
   await page.locator('.mtab[data-tab="heat"]').click();
   await expect(page).toHaveURL(/#heat=/);
   await expect(page.locator('#tp-heat-score')).not.toHaveText('—');
+  await expect(page.locator('#tp-heat-summary')).toContainText('vulnerable to extreme heat');
   await expect(page.locator('#nta-boro')).not.toHaveText('');
 
   const mapFrame = page.frameLocator('#map-frame');
