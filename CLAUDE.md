@@ -50,4 +50,3 @@ Merging to `main` publishes the live site, so work on a branch and open a pull r
 ## Known problems
 
 - Use Python 3.11. The pinned `shapely` failed to install on 3.14.
-- If a push fails with HTTP 400, retry with `git -c http.postBuffer=157286400 push`.
