@@ -1,47 +1,53 @@
-# NYC Environmental Atlas: project guidelines
+# NYC Environmental Atlas
 
-A public-impact project that helps New Yorkers understand environmental conditions in their neighborhoods. Residents and community groups come first.
+A public-impact site that helps New Yorkers understand environmental conditions in their neighborhoods. Residents and community groups come first, so write for a phone user who has never heard of an "NTA" or "HVI".
 
-Live site: https://j3ssc0des.github.io/Environmental-Equity-In-NYC/
+## How it works
 
-## What we build
+A Python script turns official data into GeoJSON and a Folium map. The site is plain HTML and JavaScript with no framework or bundler, hosted on GitHub Pages.
 
-1. **Useful beats impressive.** Every feature should help someone understand their neighborhood or decide what to do next. If it doesn't, skip it.
-2. **Plain language first.** A first-time visitor should get it in about 30 seconds without knowing terms like "NTA" or "HVI". Keep technical detail one click away.
-3. **Works for everyone.** Design for phones, keyboards, and screen readers. Small text needs at least 4.5:1 contrast.
-4. **Build with people.** Get feedback from residents or community groups before deciding on big features.
+- `nyc_trees_analysis.py`: fetches sources, builds the data and map
+- `index.html`: the whole interface; loads the map in an iframe
+- `assets/interpretation.mjs`: rules that write the neighborhood explanations
+- `data/sources.json`: source registry
+- `docs/methodology.md`: methods and limitations
 
-## Data and honesty
+**Don't hand-edit `nyc_trees_map.html` or `data/processed/`.** They are generated, so the next build overwrites changes. Edit the script and rebuild.
 
-1. **Every number is traceable** to an official source, year, and geography. Register sources in `data/sources.json` and document methods in `docs/methodology.md`.
-2. **Missing is never zero,** and a low or missing score never means "safe".
-3. **Patterns are not causes.** Don't claim that one thing caused another.
-4. **Don't mix geographies.** Trees use 2010 NTAs, heat uses 2020 NTAs, and flood uses census tracts. Any conversion must be documented, tested, and labeled as an estimate.
-5. **Avoid circular comparisons.** The city's heat score already includes income, so compare income with surface temperature or green space instead.
-6. **Handle race and income with care.** Describe conditions and systems. Never rank or label communities as "bad" or hopeless.
-7. **No AI-generated text on the live site.** Explanations come from the tested rules in `assets/interpretation.mjs`.
-
-## How Claude should work here
-
-1. **Plan first.** Say what will change, why, and in which files. Wait for approval before editing.
-2. **One idea per pull request,** small enough to review.
-3. **Data before design.** Show the numbers before building a chart, even if the result is weak or surprising.
-4. **Jessie decides** the research questions, the wording of findings, and what gets published.
-5. **Ask before adding** tools, dependencies, costs, or data sources.
-6. **Never push to `main` or merge** unless asked. Merging redeploys the live site.
-7. **Test before saying "done",** and say plainly what failed or wasn't checked.
-8. **Explain changes** well enough that Jessie could explain them to someone else.
-
-## Checks
-
-Use Python 3.11 and Node 20 or newer. See `README.md` for setup.
+## Commands
 
 ```bash
-python scripts/audit_sources.py    # official sources are reachable
-python nyc_trees_analysis.py       # rebuild data and map
-python scripts/validate_build.py   # validate output
-npm test                           # interpretation rules
-npm run test:e2e                   # browser tests
+python scripts/audit_sources.py          # sources reachable, fields unchanged
+python nyc_trees_analysis.py             # rebuild data and map (needs internet)
+python scripts/validate_build.py         # validate output
+python scripts/verify_tree_placement.py  # check the 2005 tree-placement rule
+npm test                                 # interpretation rules
+npm run test:e2e                         # browser tests
+python3 -m http.server 8000              # preview locally
 ```
 
-`nyc_trees_map.html` and `data/processed/` are generated. Change `nyc_trees_analysis.py` and rebuild instead of editing them by hand.
+## Data rules
+
+- **Missing is never zero, and low or missing never means "safe".** People could make safety decisions from this site.
+- **Don't mix geographies.** Trees use 2010 NTAs, heat uses 2020 NTAs, and flood uses census tracts; their boundaries don't match. Any conversion must be documented, tested, and labeled as an estimate.
+- **Don't compare income with the 1-5 heat score.** The city builds that score partly from income, so the comparison is circular. Use surface temperature or green space.
+- **Describe patterns, not causes.** The data can't show why a difference exists.
+- **Describe conditions, not communities.** Never rank or label neighborhoods as "bad", especially alongside race or income.
+- **No AI-generated text on the live site.** Explanations must come from tested rules so they can't invent facts.
+- New sources go in `data/sources.json`, with methods and limits in `docs/methodology.md`.
+
+## Done means
+
+- **Docs only:** links and commands are correct.
+- **Interface or wording:** `npm test` and `npm run test:e2e` pass, and it was checked at phone width. Small text has at least 4.5:1 contrast.
+- **Data or map:** all of the above, plus audit, rebuild, and validation. Update the methodology if a method changed.
+- Say plainly what failed or wasn't checked.
+
+## Deploying
+
+Merging to `main` publishes the live site, so work on a branch and open a pull request. The site also rebuilds from live sources every Monday, so an upstream data change can break a deploy without a code change.
+
+## Known problems
+
+- Use Python 3.11. The pinned `shapely` failed to install on 3.14.
+- If a push fails with HTTP 400, retry with `git -c http.postBuffer=157286400 push`.
