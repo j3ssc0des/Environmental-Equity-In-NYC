@@ -14,7 +14,13 @@ The downloadable combined location report applies the same point-in-polygon navi
 
 Tree counts come from the NYC Parks 2005–06 and 2015–16 Street Tree Censuses. The interface lets you switch the active census wave while retaining the same NTA geography. Density is count divided by land area, not total polygon area. Street-tree counts do not represent park trees, private trees, forest, wetlands, or total canopy.
 
-The official 2005 file contains 592,372 records with a non-null NTA field, but 24,027 of those records contain only a blank code. The project maps 568,345 records to valid NTAs, or 95.9% coverage. Blank-code records are excluded from neighborhood change rather than guessed into a geography. The generated snapshot publishes both the unassigned count and mapping coverage.
+Counts, density, and change use live trees only. For 2015–16 that means records with status `Alive`; `Dead` (13,961) and `Stump` (17,654) records are published separately. For 2005–06 it means `Excellent`, `Good`, or `Poor`; `Dead` records (8,120) are published separately. The 2005–06 file has no stump status, so the two waves do not classify removed trees identically.
+
+The official 2005 file contains 584,252 live-tree records, but 23,541 of them carry only a blank NTA code. The project maps the other 560,711 to valid NTAs, or 96.0% coverage. Blank-code records are excluded for now; about 15,000 of the 24,027 blank-code records (live and dead) do carry coordinates, so a documented spatial assignment is possible future work. Because they are missing only from the earlier wave, neighborhood gains may be overstated and losses understated; the interface says so beside each change value. The generated snapshot publishes both the unassigned count and mapping coverage.
+
+Seven special-purpose NTAs have no 2015–16 street-tree records, and two of those also have none for 2005–06. They are published as missing and drawn in gray, never as zero trees.
+
+Borough density is total live trees divided by total land area across standard neighborhood NTAs, not an average of neighborhood densities.
 
 All official NTA records remain available on the map. Comparisons described as neighborhood rankings, citywide neighborhood benchmarks, or borough-average neighborhood density exclude 2010 NTA special-purpose codes ending in `98` or `99`, which represent areas such as airports, Rikers Island, parks, and cemeteries. Their Street Tree Census count is not a measure of all trees or shade within those areas.
 

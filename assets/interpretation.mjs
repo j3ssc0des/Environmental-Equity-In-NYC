@@ -66,6 +66,13 @@ function treeInterpretation(p, references) {
   const treeField = references.treeWave === '2005' ? 'trees_2005' : 'trees_2015';
   const density = finite(p[densityField]);
 
+  if (density === null) {
+    return {
+      text: `${name} has no published street-tree records in the ${treeWave} census wave. That is missing data, not a count of zero, and it does not mean the area has no trees. Street-tree counts do not cover trees inside parks, cemeteries, airports, or institutional areas.`,
+      sources: [TREE_2015_SOURCE, TREE_2005_SOURCE],
+    };
+  }
+
   if (/(98|99)$/.test(code)) {
     return {
       text: `${name} is an official special-purpose 2010 NTA, not a standard residential-neighborhood comparison area. Its ${treeWave} Street Tree Census record remains visible, but it is excluded from neighborhood rankings because street-tree counts do not measure all trees or shade in parks, cemeteries, airports, or institutional areas.`,
@@ -84,13 +91,13 @@ function treeInterpretation(p, references) {
   const percentChange = finite(p.pct_change);
   const trend = change === null || percentChange === null
     ? 'Historical change is unavailable.'
-    : `The recorded count ${change >= 0 ? 'rose' : 'fell'} by ${formatNumber(Math.abs(change))} trees (${formatNumber(Math.abs(percentChange), 1)}%) between the 2005–06 and 2015–16 census waves.`;
+    : `The recorded live count ${change >= 0 ? 'rose' : 'fell'} by ${formatNumber(Math.abs(change))} trees (${formatNumber(Math.abs(percentChange), 1)}%) between the 2005–06 and 2015–16 census waves; gains may be overstated because some 2005–06 records have no neighborhood code.`;
   const rankText = cityPercentile === null
     ? 'A citywide percentile is unavailable.'
     : `That is higher than about ${cityPercentile}% of standard neighborhood NTAs`;
 
   return {
-    text: `${name} recorded ${formatNumber(density)} street trees per km² in the ${treeWave} census wave. ${rankText} and is ${relativePhrase(density, boroughDensity)} its borough’s area-weighted density of ${formatNumber(boroughDensity)}. ${trend} These census counts exclude total canopy, park trees, and private-property trees, so they do not establish total shade or explain why the pattern exists.`,
+    text: `${name} recorded ${formatNumber(density)} live street trees per km² in the ${treeWave} census wave. ${rankText} and is ${relativePhrase(density, boroughDensity)} its borough’s area-weighted density of ${formatNumber(boroughDensity)}. ${trend} These counts exclude dead trees and stumps, total canopy, park trees, and private-property trees, so they do not establish total shade or explain why the pattern exists.`,
     sources: [TREE_2015_SOURCE, TREE_2005_SOURCE],
   };
 }

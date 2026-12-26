@@ -1,6 +1,6 @@
 [
-  {"id":"uvpi-gqnh","name":"2015 Street Tree Census","kind":"socrata","required_fields":["tree_id","nta","boroname"],"reference_year":2015,"status":"active"},
-  {"id":"29bw-z7pj","name":"2005 Street Tree Census","kind":"socrata","required_fields":["nta_name","boroname"],"reference_year":2005,"status":"active"},
+  {"id":"uvpi-gqnh","name":"2015 Street Tree Census","kind":"socrata","required_fields":["tree_id","nta","status","boroname"],"reference_year":2015,"status":"active"},
+  {"id":"29bw-z7pj","name":"2005 Street Tree Census","kind":"socrata","required_fields":["nta","nta_name","status","boroname"],"reference_year":2005,"status":"active"},
   {"id":"8ius-dhrr","name":"2010 tract-to-NTA crosswalk","kind":"socrata","required_fields":["neighborhood_tabulation_area_nta_code","_2010_census_tract"],"reference_year":2010,"status":"active"},
   {"id":"c3uy-2p5r","name":"Environment and Health indicators","kind":"socrata","required_fields":["name","geo_type_name","data_value","time_period"],"status":"catalogued"},
   {"id":"nyc-dohmh-hvi-nta2020","name":"2023 Heat Vulnerability Index on 2020 NTAs","kind":"static_csv","url":"https://a816-dohbesp.nyc.gov/IndicatorPublic/data-features/hvi/hvi-nta-2020.csv","required_fields":["NTACode","GEONAME","HVI_RANK","SURFACE_TEMP","GREENSPACE","PCT_HOUSEHOLDS_AC"],"reference_year":2023,"status":"active"},

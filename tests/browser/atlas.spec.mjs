@@ -218,6 +218,19 @@ test('flood mode preserves location and shows official tract data', async ({ pag
   await expect(page.locator('#tp-flood-fshri')).toContainText('/ 5');
 });
 
+test('tree panel separates dead trees and shows missing data', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'covered by desktop interaction test');
+  await waitForAtlas(page);
+  await selectTreeNeighborhood(page, 'Starrett City');
+  await expect(page.locator('#tp-trees-wave-label')).toContainText('Live street trees');
+  await expect(page.locator('#tp-trees-dead')).toContainText(/dead trees and .* stumps/);
+  await expect(page.locator('#tp-change-note')).toContainText('Gains may be overstated');
+  await selectTreeNeighborhood(page, 'Rikers Island');
+  await expect(page.locator('#tp-trees-count')).toHaveText('No data');
+  await expect(page.locator('#tp-change')).toHaveText('No data');
+  await expect(page.locator('#tp-density-comparison')).toBeHidden();
+});
+
 test('mobile layout keeps map controls and metric tabs usable', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'mobile-only layout assertion');
   await waitForAtlas(page);

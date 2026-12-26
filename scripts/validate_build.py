@@ -15,7 +15,18 @@ else:
     if len(features)<190: errors.append(f"expected at least 190 NTAs; found {len(features)}")
     if any(p.get("data_mode")!="official" for p in props): errors.append("demo data detected")
     if len({p.get("nta_code") for p in props}) != len(features): errors.append("duplicate NTA rows detected")
-    if any(p.get("density_2005") is None for p in props): errors.append("NTA lacks derived 2005 tree density")
+    for year in (2005, 2015):
+        counts=[f"trees_{year}",f"dead_{year}"]+(["stumps_2015"] if year==2015 else [])
+        for p in props:
+            code=str(p.get("nta_code")); missing=[p.get(c) is None for c in counts+[f"density_{year}"]]
+            if any(missing) and not all(missing): errors.append(f"{code} has partial {year} tree data")
+            if any(missing) and not code.endswith(("98","99")): errors.append(f"standard neighborhood {code} lacks {year} tree data")
+            if any(p.get(c) is not None and p[c]<0 for c in counts): errors.append(f"{code} has a negative {year} tree count")
+    for p in props:
+        a,b=p.get("trees_2005"),p.get("trees_2015")
+        if p.get("tree_change")!=(None if a is None or b is None else b-a): errors.append(f"{p.get('nta_code')} tree change does not match its live counts")
+    if not all(sum(p.get(c) or 0 for p in props)>0 for c in ("dead_2005","dead_2015","stumps_2015")):
+        errors.append("dead tree and stump counts are missing")
     if any(p.get("dataset_geography")!="NTA2010" or p.get("geography_vintage")!=2010 for p in props):
         errors.append("tree data are not on their native 2010 NTA geography")
     retired_fields={"median_income","income_coverage_pct","income_estimated","underserved",
@@ -66,7 +77,7 @@ else:
 html=(ROOT/"index.html").read_text()
 map_html=(ROOT/"nyc_trees_map.html").read_text()
 for forbidden in (">LIVE<", "hazardous", "safe limit", "receive less investment",
-                  "LOWER RISK", "NYC Healthy Benchmark", "investment_eligible !== false", "\u2014"):
+                  "LOWER RISK", "NYC Healthy Benchmark", "investment_eligible !== false", "sidewalk shade", "\u2014"):
     if forbidden.lower() in html.lower(): errors.append(f"unsupported UI language remains: {forbidden}")
 for required in ("data/processed/nta_environmental_snapshot.geojson",
                  "data/processed/nta2020_heat_vulnerability.geojson",

@@ -22,11 +22,11 @@ const references = {
 test('tree interpretation compares conditions, describes history, and states scope', () => {
   const row = rows.find(item => item.nta_code === 'BK93');
   const result = buildInterpretation(row, 'trees', references);
-  assert.match(result.text, /Starrett City recorded .* street trees per km² in the 2015–16 census wave/);
+  assert.match(result.text, /Starrett City recorded .* live street trees per km² in the 2015–16 census wave/);
   assert.match(result.text, /higher than about .*% of standard neighborhood NTAs/);
   assert.match(result.text, /borough’s area-weighted density/);
   assert.match(result.text, /between the 2005–06 and 2015–16 census waves/);
-  assert.match(result.text, /exclude total canopy/);
+  assert.match(result.text, /exclude dead trees and stumps, total canopy/);
   assert.deepEqual(result.sources.map(source => source.label), [
     'NYC Street Tree Census 2015',
     'NYC Street Tree Census 2005',
@@ -61,7 +61,7 @@ test('official HVI records retain their published geography and bounded scores',
 
 test('special-purpose NTAs remain visible but are excluded from neighborhood rankings', () => {
   const row = rows.find(item => item.nta_code === 'BK99');
-  const result = buildInterpretation(row, 'trees', references);
+  const result = buildInterpretation(row, 'trees', { ...references, treeWave: '2005' });
   assert.match(result.text, /special-purpose 2010 NTA/);
   assert.match(result.text, /excluded from neighborhood rankings/);
   assert.doesNotMatch(result.text, /higher than about/);
@@ -83,6 +83,16 @@ test('official FVI records preserve missing scenarios without calling them zero 
   }
 });
 
+test('areas without tree records are reported as missing, not zero', () => {
+  const missing = rows.filter(row => row.trees_2015 === null);
+  assert.deepEqual(missing.map(row => row.nta_code).sort(), ['BK99', 'BX98', 'BX99', 'MN99', 'QN98', 'QN99', 'SI99']);
+  for (const row of missing) {
+    assert.equal(row.density_2015, null);
+    assert.equal(row.tree_change, null);
+    assert.match(buildInterpretation(row, 'trees', references).text, /missing data, not a count of zero/);
+  }
+});
+
 test('census tract names keep every digit of the tract number', () => {
   const names = new Map(floodRows.map(row => [row.geoid, row.tract_name]));
   assert.equal(names.get('36047058000'), 'Census tract 580');
@@ -97,7 +107,7 @@ test('every published neighborhood and metric produces safe, bounded prose', () 
   for (const row of rows) {
     for (const metric of ['trees']) {
       const result = buildInterpretation(row, metric, references);
-      assert.ok(result.text.length >= 70 && result.text.length <= 520, `${row.nta_code}:${metric} has unexpected length`);
+      assert.ok(result.text.length >= 70 && result.text.length <= 660, `${row.nta_code}:${metric} has unexpected length`);
       assert.doesNotMatch(result.text, /should receive|caused by|safe limit|hazardous/i);
       assert.ok(result.sources.every(source => source.url.startsWith('https://')));
     }
