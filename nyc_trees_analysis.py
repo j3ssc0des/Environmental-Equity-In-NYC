@@ -24,11 +24,13 @@ from folium.plugins import HeatMap
 from branca.colormap import StepColormap
 from branca.element import Element
 import geopandas as gpd
+from scripts.tree_placement import FIELDS, screen_records, supported_zip_pairs
 warnings.filterwarnings("ignore")
 
 # ────────────────────────────────────────────────────────────────
 OUTPUT_HTML = "nyc_trees_map.html"
 OUTPUT_DATA = "data/processed/nta_environmental_snapshot.geojson"
+OUTPUT_PLACED_TREES = "data/processed/tree_2005_placed_records.csv"
 OUTPUT_HEAT_DATA = "data/processed/nta2020_heat_vulnerability.geojson"
 OUTPUT_FLOOD_DATA = "data/processed/census_tract_flood_vulnerability.geojson"
 # ────────────────────────────────────────────────────────────────
@@ -70,6 +72,26 @@ def _tract_name(geoid):
     number, suffix = geoid[5:9].lstrip("0") or "0", geoid[9:]
     return f"Census tract {number}" + (f".{suffix}" if suffix != "00" else "")
 
+def _tree_counts(rows, year, dead_statuses):
+    """Split census rows grouped by NTA and status into live and dead/stump counts.
+
+    Returns one row per NTA present in the source. NTAs with no source records are
+    absent, so they stay missing after the join instead of becoming zero.
+    """
+    live_statuses = {"Alive"} if year == 2015 else {"Excellent", "Good", "Poor"}
+    frame = pd.DataFrame(rows)
+    unknown = set(frame["status"].dropna()) - live_statuses - set(dead_statuses)
+    if unknown or frame["status"].isna().any():
+        raise ValueError(f"Unexpected {year} tree status values: {sorted(unknown) or 'missing'}")
+    frame["nta_code"] = frame["nta"].astype(str).str.strip()
+    frame["trees"] = pd.to_numeric(frame["trees"], errors="raise").astype(int)
+    out = pd.DataFrame({"nta_code": sorted(frame["nta_code"].unique())})
+    groups = {f"trees_{year}": live_statuses, **{name: {status} for status, name in dead_statuses.items()}}
+    for column, statuses in groups.items():
+        counts = frame[frame["status"].isin(statuses)].groupby("nta_code")["trees"].sum()
+        out[column] = out["nta_code"].map(counts).fillna(0).astype(int)
+    return out
+
 # ── Official source fetch ─────────────────────────────────────────────────
 live_ok = False
 tree_2005_unassigned_count = 0
@@ -81,43 +103,24 @@ try:
     import requests
 
     print("\n📡 Fetching 2015 tree census from NYC Open Data…")
-    r = _fetch(
-        "https://data.cityofnewyork.us/resource/uvpi-gqnh.json",
-        params={"$select": "nta,COUNT(*) as trees",
-                "$group":  "nta",
-                "$where":  "nta IS NOT NULL",
-                "$limit":  "500"},
-    )
-    df15 = pd.DataFrame(r.json())
-    df15 = df15.rename(columns={"nta": "nta_code"})
-    df15["nta_code"] = df15["nta_code"].astype(str).str.strip()
-    df15["trees_2015"] = pd.to_numeric(df15["trees"], errors="coerce").fillna(0).astype(int)
+    tree_query = {"$select": "nta,status,COUNT(*) as trees",
+                  "$group":  "nta,status",
+                  "$where":  "nta IS NOT NULL",
+                  "$limit":  "5000"}
+    r = _fetch("https://data.cityofnewyork.us/resource/uvpi-gqnh.json", params=tree_query)
+    df15 = _tree_counts(r.json(), 2015, {"Dead": "dead_2015", "Stump": "stumps_2015"})
     df15 = df15[df15["nta_code"] != ""].copy()
-    df15 = df15[["nta_code", "trees_2015"]]
-    print(f"   ✓ {df15['trees_2015'].sum():,.0f} trees · {len(df15)} NTAs")
+    print(f"   ✓ {df15['trees_2015'].sum():,.0f} live trees · {len(df15)} NTAs · "
+          f"{df15['dead_2015'].sum():,} dead · {df15['stumps_2015'].sum():,} stumps")
 
     print("📡 Fetching 2005 tree census from NYC Open Data…")
-    r = _fetch(
-        "https://data.cityofnewyork.us/resource/29bw-z7pj.json",
-        params={"$select": "nta,COUNT(*) as trees",
-                "$group":  "nta",
-                "$where":  "nta IS NOT NULL",
-                "$limit":  "500"},
-    )
-    df05 = pd.DataFrame(r.json())
-    df05 = df05.rename(columns={"nta":"nta_code"})
-    df05["nta_code"] = df05["nta_code"].astype(str).str.strip()
-    df05["trees_2005"] = pd.to_numeric(df05["trees"], errors="coerce").fillna(0).astype(int)
+    r = _fetch("https://data.cityofnewyork.us/resource/29bw-z7pj.json", params=tree_query)
+    df05 = _tree_counts(r.json(), 2005, {"Dead": "dead_2005"})
     tree_2005_unassigned_count = int(df05.loc[df05["nta_code"] == "", "trees_2005"].sum())
     tree_2005_total = int(df05["trees_2005"].sum())
     df05 = df05[df05["nta_code"] != ""].copy()
-    tree_2005_mapping_coverage_pct = round(
-        100 * int(df05["trees_2005"].sum()) / tree_2005_total, 1
-    ) if tree_2005_total else 0.0
-    df05 = df05[["nta_code", "trees_2005"]]
-    print(f"   ✓ {df05['trees_2005'].sum():,.0f} mapped trees · {len(df05)} NTAs")
-    print(f"   ℹ {tree_2005_unassigned_count:,} records have blank NTA codes; "
-          f"mapping coverage {tree_2005_mapping_coverage_pct:.1f}%")
+    print(f"   ✓ {df05['trees_2005'].sum():,.0f} mapped live trees · {len(df05)} NTAs")
+    print(f"   ℹ {tree_2005_unassigned_count:,} live-tree records have blank NTA codes")
 
     print("📡 Fetching 2010 census tract boundaries from US Census Bureau…")
     gdf_tracts = gpd.read_file(
@@ -171,8 +174,37 @@ try:
     # 2005 also supplies the stable 2010 NTA code.
     merged = merged.merge(df05, on="nta_code", how="left")
     _assert_unique_nta(merged,"tree census joins")
-    merged["trees_2015"] = merged["trees_2015"].fillna(0).astype(int)
-    merged["trees_2005"] = merged["trees_2005"].fillna(0).astype(int)
+    # NTAs without source records stay null: no data is not the same as zero trees.
+    for column in ("trees_2015", "dead_2015", "stumps_2015", "trees_2005", "dead_2005"):
+        merged[column] = merged[column].astype("Int64")
+
+    print("📡 Placing 2005 live trees that have no NTA code but verifiable coordinates…")
+    uncoded = pd.DataFrame(_fetch(
+        "https://data.cityofnewyork.us/resource/29bw-z7pj.json",
+        params={"$select": ",".join(FIELDS), "$where": "nta=' '", "$limit": "50000"},
+    ).json())
+    uncoded = uncoded[uncoded["status"] != "Dead"]
+    if len(uncoded) != tree_2005_unassigned_count:
+        raise ValueError(f"Expected {tree_2005_unassigned_count} uncoded live trees; got {len(uncoded)}")
+    zip_counts = pd.DataFrame(_fetch(
+        "https://data.cityofnewyork.us/resource/29bw-z7pj.json",
+        params={"$select": "zipcode,nta,COUNT(*) as trees", "$where": "nta!=' '",
+                "$group": "zipcode,nta", "$limit": "50000"},
+    ).json()).rename(columns={"nta": "nta_code"})
+    zip_counts["trees"] = pd.to_numeric(zip_counts["trees"], errors="raise")
+    screened = screen_records(uncoded, merged, supported_zip_pairs(zip_counts))
+    placed = screened[screened["accepted"]].sort_values("objectid")
+    merged["trees_2005_placed"] = (
+        merged["nta_code"].map(placed["nta_code"].value_counts()).fillna(0).astype("Int64")
+    )
+    merged.loc[merged["trees_2005"].isna(), "trees_2005_placed"] = pd.NA
+    merged["trees_2005"] = merged["trees_2005"] + merged["trees_2005_placed"]
+    if int(merged["trees_2005_placed"].sum()) != len(placed):
+        raise ValueError("Placed 2005 trees were lost in the neighborhood join")
+    tree_2005_unassigned_count -= len(placed)
+    tree_2005_mapping_coverage_pct = round(100 * int(merged["trees_2005"].sum()) / tree_2005_total, 1)
+    print(f"   ✓ {len(placed):,} placed · {tree_2005_unassigned_count:,} left out · "
+          f"coverage {tree_2005_mapping_coverage_pct:.1f}%")
 
     # Census TIGER land area excludes water and is already measured in m².
     merged["area_km2"] = merged["land_km2"].round(2).clip(lower=0.1)
@@ -282,13 +314,11 @@ except Exception as exc:
 # 3.  DERIVED METRICS
 # ════════════════════════════════════════════════════════════════
 
-merged["trees_2015"]   = pd.to_numeric(merged.get("trees_2015", merged.get("trees",0)), errors="coerce").fillna(0)
-merged["trees_2005"]   = pd.to_numeric(merged.get("trees_2005", 0), errors="coerce").fillna(0)
 merged["area_km2"]     = pd.to_numeric(merged["area_km2"], errors="coerce").fillna(1)
-merged["density_2015"] = (merged["trees_2015"] / merged["area_km2"]).round(1)
-merged["density_2005"] = (merged["trees_2005"] / merged["area_km2"]).round(1)
-merged["tree_change"]  = (merged["trees_2015"] - merged["trees_2005"]).astype(int)
-merged["pct_change"]   = ((merged["tree_change"] / merged["trees_2005"].replace(0, np.nan)) * 100).round(1)
+merged["density_2015"] = (merged["trees_2015"].astype("Float64") / merged["area_km2"]).round(1).astype(float)
+merged["density_2005"] = (merged["trees_2005"].astype("Float64") / merged["area_km2"]).round(1).astype(float)
+merged["tree_change"]  = merged["trees_2015"] - merged["trees_2005"]
+merged["pct_change"]   = (100 * merged["tree_change"].astype(float) / merged["trees_2005"].astype(float).replace(0, np.nan)).round(1)
 merged["data_mode"] = merged.get("data_mode", "official")
 merged["generated_at"] = datetime.now(timezone.utc).isoformat()
 merged["tree_source_year"] = 2015
@@ -301,12 +331,18 @@ merged["tree_2005_mapping_coverage_pct"] = tree_2005_mapping_coverage_pct
 os.makedirs(os.path.dirname(OUTPUT_DATA), exist_ok=True)
 export_cols = [
     "nta_code", "nta_name", "boro_name", "trees_2015", "trees_2005",
+    "dead_2015", "stumps_2015", "dead_2005", "trees_2005_placed",
     "area_km2", "density_2005", "density_2015", "tree_change", "pct_change",
     "data_mode", "generated_at", "tree_source_year", "geography_vintage",
     "dataset_geography", "geometry",
     "tree_2005_unassigned_count", "tree_2005_mapping_coverage_pct",
 ]
 merged[export_cols].to_file(OUTPUT_DATA, driver="GeoJSON")
+# One row per placed tree, so every added record can be checked against the source.
+placed_export = placed[["objectid", "status", "address", "zipcode", "latitude", "longitude",
+                        "nta_code", "nta_name", "boundary_ft"]].copy()
+placed_export["boundary_ft"] = placed_export["boundary_ft"].round(0).astype(int)
+placed_export.to_csv(OUTPUT_PLACED_TREES, index=False, lineterminator="\n")
 if heat_gdf is None:
     raise RuntimeError("Official HVI data are required for publication")
 heat_export_cols = [
@@ -479,7 +515,7 @@ _atlas_layer_vars = {
 # ── Tree density heatmap (centroid-based) ────────────────────────
 heat_fg = folium.FeatureGroup(name="Tree Density Heatmap", show=False)
 heat_pts = []
-for _, row in merged.iterrows():
+for _, row in merged.dropna(subset=["density_2015"]).iterrows():
     try:
         lat_ = float(row["lat"])
         lon_ = float(row["lon"])
@@ -508,8 +544,9 @@ _TOOLTIP_JS = """
     if(name.indexOf('Tree Density')>=0){
       var treeYear=name.indexOf('(2005)')>=0?'2005':'2015';
       var densityField=treeYear==='2005'?'density_2005':'density_2015';
-      var dens=Math.round(parseFloat(p[densityField])||0).toLocaleString();
-      html+='<div style="color:#b0cbb0;font-size:11px;margin-bottom:4px">'+dens+' street trees/km² ('+treeYear+')</div>'
+      var dens=p[densityField]==null?'No street-tree data ('+treeYear+')'
+        :Math.round(parseFloat(p[densityField])).toLocaleString()+' live street trees/km² ('+treeYear+')';
+      html+='<div style="color:#b0cbb0;font-size:11px;margin-bottom:4px">'+dens+'</div>'
            +'<span style="color:#7f9582;font-size:10px">Native 2010 NTA geography</span>';
     }else if(name.indexOf('Heat Vulnerability')>=0){
       var hvi=parseInt(p.hvi_score);
@@ -520,11 +557,13 @@ _TOOLTIP_JS = """
       html+='<div style="color:#6baed6;font-size:11px;margin-bottom:4px">Present storm-surge FVI: '+(fvi==null?'Not published':fvi+' of 5')+'</div>'
            +'<span style="color:#9aa59f;font-size:10px">Official NYC census-tract geography</span>';
     }else if(name.indexOf('Change')>=0){
-      var chg=parseInt(p.tree_change)||0;
+      if(p.tree_change==null) return html+'<div style="color:#9aa59f;font-size:11px">No change data</div></div>';
+      var chg=parseInt(p.tree_change);
       var cc=chg>=0?'#2fa05e':'#d94f00';
       html+='<div style="color:'+cc+';font-size:11px">'
            +(chg>=0?'+':'-')
-           +Math.abs(chg).toLocaleString()+' trees since 2005</div>';
+           +Math.abs(chg).toLocaleString()+' live trees since 2005</div>'
+           +'<span style="color:#9aa59f;font-size:10px">Gains may be overstated</span>';
     }else{
       html+='<span style="color:#9aa59f;font-size:10px">Official source geography</span>';
     }
@@ -602,20 +641,23 @@ def _lr(bg, lbl):
             f"<span>{lbl}</span></div>")
 
 _leg_density = (
-    "<h4>Tree Density (trees/km&#xB2;)</h4>"
+    "<h4>Live Tree Density (trees/km&#xB2;)</h4>"
     + _lr("#edf8e9", f"&lt; {_density_q[1]:.0f}")
     + _lr("#bae4b3", f"{_density_q[1]:.0f} &#x2013; {_density_q[2]:.0f}")
     + _lr("#74c476", f"{_density_q[2]:.0f} &#x2013; {_density_q[3]:.0f}")
     + _lr("#31a354", f"{_density_q[3]:.0f} &#x2013; {_density_q[4]:.0f}")
     + _lr("#006d2c", f"&gt; {_density_q[4]:.0f} trees/km&#xB2;")
+    + _lr("#39433d", "No data")
 )
 _leg_change = (
-    "<h4>Tree Change 2005&#x2192;2015</h4>"
+    "<h4>Live Tree Change 2005&#x2192;2015</h4>"
     + _lr("#d73027", f"{_change_breaks[0]:,.0f} &#x2013; {_change_breaks[1]:,.0f} big loss")
     + _lr("#f46d43", f"{_change_breaks[1]:,.0f} &#x2013; {_change_breaks[2]:,.0f}")
     + _lr("#ffffbf", f"{_change_breaks[2]:,.0f} &#x2013; {_change_breaks[3]:,.0f} no change")
     + _lr("#74add1", f"{_change_breaks[3]:,.0f} &#x2013; {_change_breaks[4]:,.0f}")
     + _lr("#313695", f"{_change_breaks[4]:,.0f} &#x2013; {_change_breaks[5]:,.0f} big gain")
+    + _lr("#39433d", "No data")
+    + "<span>Gains may be overstated</span>"
 )
 _leg_heat = (
     "<h4>Official HVI (2023)</h4>"
