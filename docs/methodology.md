@@ -16,7 +16,17 @@ Tree counts come from the NYC Parks 2005–06 and 2015–16 Street Tree Censuses
 
 Counts, density, and change use live trees only. For 2015–16 that means records with status `Alive`; `Dead` (13,961) and `Stump` (17,654) records are published separately. For 2005–06 it means `Excellent`, `Good`, or `Poor`; `Dead` records (8,120) are published separately. The 2005–06 file has no stump status, so the two waves do not classify removed trees identically.
 
-The official 2005 file contains 584,252 live-tree records, but 23,541 of them carry only a blank NTA code. The project maps the other 560,711 to valid NTAs, or 96.0% coverage. Blank-code records are excluded for now; about 15,000 of the 24,027 blank-code records (live and dead) do carry coordinates, so a documented spatial assignment is possible future work. Because they are missing only from the earlier wave, neighborhood gains may be overstated and losses understated; the interface says so beside each change value. The generated snapshot publishes both the unassigned count and mapping coverage.
+The official 2005 file contains 584,252 live-tree records, but 23,541 of them carry only a blank NTA code. The project keeps the city's own code for the other 560,711 and places 5,329 of the blank-code records using their published coordinates. A record is placed only when all of these hold:
+
+- its coordinates fall inside a standard neighborhood NTA, at least 100 feet from any NTA boundary;
+- its recorded borough matches that NTA;
+- its ZIP code already has at least 10 city-coded trees in that NTA;
+- its address starts with a real building number; and
+- no other blank-code live tree with a different address has the same coordinates, because that indicates an approximate location.
+
+Applied to trees the city did code, the same rule accepts 387,211 records and agrees with the city's NTA code for 99.950% of them. `scripts/verify_tree_placement.py` reproduces that test. This shows that the coordinates reproduce the city's assignments; it cannot prove that each original field record was located correctly. Every placed tree is listed in `data/processed/tree_2005_placed_records.csv` with its source `objectid`, and each NTA publishes its placed count as `trees_2005_placed`. Dead blank-code records are not placed.
+
+The remaining 18,212 live records are left out rather than guessed, giving 96.9% coverage. Because they are missing only from the earlier wave, neighborhood gains may be overstated and losses understated; the interface says so beside each change value.
 
 Seven special-purpose NTAs have no 2015–16 street-tree records, and two of those also have none for 2005–06. They are published as missing and drawn in gray, never as zero trees.
 

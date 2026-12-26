@@ -24,11 +24,13 @@ from folium.plugins import HeatMap
 from branca.colormap import StepColormap
 from branca.element import Element
 import geopandas as gpd
+from scripts.tree_placement import FIELDS, screen_records, supported_zip_pairs
 warnings.filterwarnings("ignore")
 
 # ────────────────────────────────────────────────────────────────
 OUTPUT_HTML = "nyc_trees_map.html"
 OUTPUT_DATA = "data/processed/nta_environmental_snapshot.geojson"
+OUTPUT_PLACED_TREES = "data/processed/tree_2005_placed_records.csv"
 OUTPUT_HEAT_DATA = "data/processed/nta2020_heat_vulnerability.geojson"
 OUTPUT_FLOOD_DATA = "data/processed/census_tract_flood_vulnerability.geojson"
 # ────────────────────────────────────────────────────────────────
@@ -117,12 +119,8 @@ try:
     tree_2005_unassigned_count = int(df05.loc[df05["nta_code"] == "", "trees_2005"].sum())
     tree_2005_total = int(df05["trees_2005"].sum())
     df05 = df05[df05["nta_code"] != ""].copy()
-    tree_2005_mapping_coverage_pct = round(
-        100 * int(df05["trees_2005"].sum()) / tree_2005_total, 1
-    ) if tree_2005_total else 0.0
     print(f"   ✓ {df05['trees_2005'].sum():,.0f} mapped live trees · {len(df05)} NTAs")
-    print(f"   ℹ {tree_2005_unassigned_count:,} live-tree records have blank NTA codes; "
-          f"mapping coverage {tree_2005_mapping_coverage_pct:.1f}%")
+    print(f"   ℹ {tree_2005_unassigned_count:,} live-tree records have blank NTA codes")
 
     print("📡 Fetching 2010 census tract boundaries from US Census Bureau…")
     gdf_tracts = gpd.read_file(
@@ -179,6 +177,34 @@ try:
     # NTAs without source records stay null: no data is not the same as zero trees.
     for column in ("trees_2015", "dead_2015", "stumps_2015", "trees_2005", "dead_2005"):
         merged[column] = merged[column].astype("Int64")
+
+    print("📡 Placing 2005 live trees that have no NTA code but verifiable coordinates…")
+    uncoded = pd.DataFrame(_fetch(
+        "https://data.cityofnewyork.us/resource/29bw-z7pj.json",
+        params={"$select": ",".join(FIELDS), "$where": "nta=' '", "$limit": "50000"},
+    ).json())
+    uncoded = uncoded[uncoded["status"] != "Dead"]
+    if len(uncoded) != tree_2005_unassigned_count:
+        raise ValueError(f"Expected {tree_2005_unassigned_count} uncoded live trees; got {len(uncoded)}")
+    zip_counts = pd.DataFrame(_fetch(
+        "https://data.cityofnewyork.us/resource/29bw-z7pj.json",
+        params={"$select": "zipcode,nta,COUNT(*) as trees", "$where": "nta!=' '",
+                "$group": "zipcode,nta", "$limit": "50000"},
+    ).json()).rename(columns={"nta": "nta_code"})
+    zip_counts["trees"] = pd.to_numeric(zip_counts["trees"], errors="raise")
+    screened = screen_records(uncoded, merged, supported_zip_pairs(zip_counts))
+    placed = screened[screened["accepted"]].sort_values("objectid")
+    merged["trees_2005_placed"] = (
+        merged["nta_code"].map(placed["nta_code"].value_counts()).fillna(0).astype("Int64")
+    )
+    merged.loc[merged["trees_2005"].isna(), "trees_2005_placed"] = pd.NA
+    merged["trees_2005"] = merged["trees_2005"] + merged["trees_2005_placed"]
+    if int(merged["trees_2005_placed"].sum()) != len(placed):
+        raise ValueError("Placed 2005 trees were lost in the neighborhood join")
+    tree_2005_unassigned_count -= len(placed)
+    tree_2005_mapping_coverage_pct = round(100 * int(merged["trees_2005"].sum()) / tree_2005_total, 1)
+    print(f"   ✓ {len(placed):,} placed · {tree_2005_unassigned_count:,} left out · "
+          f"coverage {tree_2005_mapping_coverage_pct:.1f}%")
 
     # Census TIGER land area excludes water and is already measured in m².
     merged["area_km2"] = merged["land_km2"].round(2).clip(lower=0.1)
@@ -305,13 +331,18 @@ merged["tree_2005_mapping_coverage_pct"] = tree_2005_mapping_coverage_pct
 os.makedirs(os.path.dirname(OUTPUT_DATA), exist_ok=True)
 export_cols = [
     "nta_code", "nta_name", "boro_name", "trees_2015", "trees_2005",
-    "dead_2015", "stumps_2015", "dead_2005",
+    "dead_2015", "stumps_2015", "dead_2005", "trees_2005_placed",
     "area_km2", "density_2005", "density_2015", "tree_change", "pct_change",
     "data_mode", "generated_at", "tree_source_year", "geography_vintage",
     "dataset_geography", "geometry",
     "tree_2005_unassigned_count", "tree_2005_mapping_coverage_pct",
 ]
 merged[export_cols].to_file(OUTPUT_DATA, driver="GeoJSON")
+# One row per placed tree, so every added record can be checked against the source.
+placed_export = placed[["objectid", "status", "address", "zipcode", "latitude", "longitude",
+                        "nta_code", "nta_name", "boundary_ft"]].copy()
+placed_export["boundary_ft"] = placed_export["boundary_ft"].round(0).astype(int)
+placed_export.to_csv(OUTPUT_PLACED_TREES, index=False, lineterminator="\n")
 if heat_gdf is None:
     raise RuntimeError("Official HVI data are required for publication")
 heat_export_cols = [

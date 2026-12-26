@@ -850,7 +850,8 @@ function updatePanel(p) {
   }
   const changeNote = document.getElementById('tp-change-note');
   changeNote.hidden = change == null;
-  changeNote.textContent = `Gains may be overstated: ${Number(p.tree_2005_unassigned_count).toLocaleString()} live trees in the 2005–06 citywide data have no neighborhood code, so they are missing from the earlier counts.`;
+  changeNote.textContent = `Gains may be overstated: ${Number(p.tree_2005_unassigned_count).toLocaleString()} live trees in the 2005–06 citywide data could not be reliably placed in a neighborhood, so they are missing from the earlier counts.`
+    + (p.trees_2005_placed > 0 ? ` This area's 2005–06 count includes ${Number(p.trees_2005_placed).toLocaleString()} trees placed by their coordinates.` : '');
   document.getElementById('tp-density').textContent = hasTrees ? dens.toFixed(0) : 'No data';
   document.getElementById('tp-density-comparison').hidden = !hasTrees;
 
@@ -1043,7 +1044,8 @@ async function downloadNeighborhoodReport() {
         `Dead trees, 2015–16 (not counted): ${formatReportNumber(treeRecord.dead_2015)}`,
         `Stumps, 2015–16 (not counted): ${formatReportNumber(treeRecord.stumps_2015)}`,
         `Change in live trees, 2005–06 to 2015–16: ${formatReportNumber(treeRecord.tree_change)} trees (${formatReportNumber(treeRecord.pct_change, '%')})`,
-        `Note: gains may be overstated. ${formatReportNumber(treeRecord.tree_2005_unassigned_count)} live 2005–06 trees citywide have no neighborhood code.`,
+        `Note: gains may be overstated. ${formatReportNumber(treeRecord.tree_2005_unassigned_count)} live 2005–06 trees citywide could not be reliably placed in a neighborhood.`,
+        `2005–06 trees placed by coordinates (included): ${formatReportNumber(treeRecord.trees_2005_placed)}`,
         `2005 live-tree mapping coverage: ${formatReportNumber(treeRecord.tree_2005_mapping_coverage_pct, '%')}`,
         '',
         'TREE ANALYSIS',
@@ -1538,7 +1540,7 @@ function buildFindings() {
   if (low && high) document.getElementById('finding-spread').textContent =
     `${low.nta_name} has ${Math.round(Number(low.density_2015)).toLocaleString()} live street trees per km², while ${high.nta_name} reaches ${Math.round(Number(high.density_2015)).toLocaleString()}. These counts do not measure shade or canopy.`;
   if (topGain) document.getElementById('finding-change').textContent =
-    `${topGain.nta_name} recorded the largest gain in live street trees, up ${Math.round(Number(topGain.tree_change)).toLocaleString()} between the 2005–06 and 2015–16 census waves. Gains may be overstated because ${Number(topGain.tree_2005_unassigned_count).toLocaleString()} live 2005–06 trees citywide have no neighborhood code.`;
+    `${topGain.nta_name} recorded the largest gain in live street trees, up ${Math.round(Number(topGain.tree_change)).toLocaleString()} between the 2005–06 and 2015–16 census waves. Gains may be overstated because ${Number(topGain.tree_2005_unassigned_count).toLocaleString()} live 2005–06 trees citywide could not be reliably placed in a neighborhood.`;
 }
 
 function resetDerivedViews() {

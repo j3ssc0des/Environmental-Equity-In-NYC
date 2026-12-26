@@ -49,6 +49,7 @@ The optional interpretation disclosure uses transparent rules, links directly to
 ## Reliability
 
 - `data/sources.json` is the source registry.
+- `scripts/verify_tree_placement.py` tests the 2005 tree-placement rule against every tree the city already coded.
 - `scripts/audit_sources.py` checks availability and schema drift.
 - Pull requests build from official sources and validate output without deploying.
 - `main` deploys to GitHub Pages only after rebuilding, validating, and passing the browser tests.

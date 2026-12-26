@@ -91,7 +91,7 @@ function treeInterpretation(p, references) {
   const percentChange = finite(p.pct_change);
   const trend = change === null || percentChange === null
     ? 'Historical change is unavailable.'
-    : `The recorded live count ${change >= 0 ? 'rose' : 'fell'} by ${formatNumber(Math.abs(change))} trees (${formatNumber(Math.abs(percentChange), 1)}%) between the 2005–06 and 2015–16 census waves; gains may be overstated because some 2005–06 records have no neighborhood code.`;
+    : `The recorded live count ${change >= 0 ? 'rose' : 'fell'} by ${formatNumber(Math.abs(change))} trees (${formatNumber(Math.abs(percentChange), 1)}%) between the 2005–06 and 2015–16 census waves; gains may be overstated because some 2005–06 records could not be placed in a neighborhood.`;
   const rankText = cityPercentile === null
     ? 'A citywide percentile is unavailable.'
     : `That is higher than about ${cityPercentile}% of standard neighborhood NTAs`;

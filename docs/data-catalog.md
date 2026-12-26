@@ -17,7 +17,7 @@ Last reviewed: 2026-08-11. “Available” means the dataset is integrated, vali
 
 Each integrated dataset needs a source URL, dataset identifier, reference period, retrieval timestamp, unit, native geography, transformation method, missingness rate, and update cadence.
 
-The deployed products contain no project-created crosswalk estimate or combined screening score. Tree density and change are exact arithmetic from published census counts and official land area; HVI values are published directly by NYC DOHMH; FVI values are published directly by NYC MOCEJ on census tracts. A missing flood-scenario score is displayed as unavailable, never as zero risk.
+The deployed products contain no project-created crosswalk estimate or combined screening score. Tree density and change are arithmetic from published census records and official land area, including 5,329 blank-code 2005–06 trees placed by their published coordinates under a documented rule; HVI values are published directly by NYC DOHMH; FVI values are published directly by NYC MOCEJ on census tracts. A missing flood-scenario score is displayed as unavailable, never as zero risk.
 
 ## Future income and multi-factor screening module
 

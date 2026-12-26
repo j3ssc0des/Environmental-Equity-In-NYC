@@ -34,7 +34,7 @@ jobs:
       - name: Install pinned application dependencies
         run: pip install -r requirements.txt
       - name: Compile Python
-        run: python -m py_compile nyc_trees_analysis.py scripts/validate_build.py scripts/audit_sources.py
+        run: python -m py_compile nyc_trees_analysis.py scripts/validate_build.py scripts/audit_sources.py scripts/tree_placement.py scripts/verify_tree_placement.py
       - name: Test local interpretation rules
         run: npm test
       - name: Audit upstream schemas
