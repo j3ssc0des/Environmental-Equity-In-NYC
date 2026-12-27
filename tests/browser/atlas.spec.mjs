@@ -301,7 +301,7 @@ test('phone taps show the whole panel and leave nothing stuck on the map', async
 test('badge and buttons share one row for every kind of area', async ({ page }) => {
   await waitForAtlas(page);
   await selectTreeNeighborhood(page);
-  for (const width of [1440, 1280, 390, 320]) {
+  for (const width of [1440, 1280, 390, 320, 305]) { // 305: 320px minus a scrollbar
     await page.setViewportSize({ width, height: 860 });
     const rows = await page.evaluate(() => {
       const label = document.querySelector('#nta-boro');
