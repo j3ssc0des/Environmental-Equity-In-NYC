@@ -103,6 +103,21 @@ test('census tract names keep every digit of the tract number', () => {
   }
 });
 
+test('heat summaries match the published ranking and never imply safety', () => {
+  const expected = { 1: /among the least/, 2: /less vulnerable/, 3: /in the middle/, 4: /more vulnerable/, 5: /among the most/ };
+  for (const row of heatRows) {
+    const { summary } = buildInterpretation(row, 'heat', references);
+    assert.match(summary, expected[row.hvi_score]);
+    if (row.hvi_score <= 2) assert.match(summary, /heat can still be dangerous/);
+    // "Most of the city" must stay true of the actual score distribution.
+    const lower = heatRows.filter(item => item.hvi_score < row.hvi_score).length / heatRows.length;
+    const higher = heatRows.filter(item => item.hvi_score > row.hvi_score).length / heatRows.length;
+    if (row.hvi_score >= 4) assert.ok(lower > 0.5);
+    if (row.hvi_score <= 2) assert.ok(higher > 0.5);
+  }
+  assert.equal(buildInterpretation({ hvi_score: null }, 'heat', references).summary, undefined);
+});
+
 test('every published neighborhood and metric produces safe, bounded prose', () => {
   for (const row of rows) {
     for (const metric of ['trees']) {
