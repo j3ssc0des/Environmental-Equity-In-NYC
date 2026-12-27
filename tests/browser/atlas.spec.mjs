@@ -297,3 +297,25 @@ test('phone taps show the whole panel and leave nothing stuck on the map', async
   await page.locator('.nav-tab[data-tab="borough"]').click();
   await expect(page.locator('#finding-heat')).toBeVisible();
 });
+
+test('badge and buttons share one row for every kind of area', async ({ page }) => {
+  await waitForAtlas(page);
+  await selectTreeNeighborhood(page);
+  for (const width of [1440, 1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 860 });
+    const rows = await page.evaluate(() => {
+      const label = document.querySelector('#nta-boro');
+      const badge = document.querySelector('#eq-badge');
+      const buttons = document.querySelector('.share-actions');
+      return [['QUEENS', 'OFFICIAL CENSUS'], ['STATEN ISLAND', 'OFFICIAL CENSUS'], ['STATEN ISLAND · 2020 NTA', 'OFFICIAL HVI'],
+        ['GEOID 36081056800 · CENSUS TRACT', 'OFFICIAL FVI']].filter(([name, source]) => {
+        label.textContent = name;
+        badge.textContent = source;
+        const a = badge.getBoundingClientRect();
+        const b = buttons.getBoundingClientRect();
+        return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) > 4 || b.left - a.right > 10;
+      }).map(([name]) => name);
+    });
+    expect(rows, `split rows at ${width}px`).toEqual([]);
+  }
+});
