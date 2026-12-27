@@ -28,6 +28,8 @@ Applied to trees the city did code, the same rule accepts 387,211 records and ag
 
 The remaining 18,212 live records are left out rather than guessed, giving 96.9% coverage. Because they are missing only from the earlier wave, neighborhood gains may be overstated and losses understated; the interface says so beside each change value.
 
+The tree-change map is colored by percent change in live trees, not by the number of trees, so large neighborhoods do not stand out only because of their size. "Little change" means within 5% either way. Percentages can look extreme where the 2005–06 count was small, so the map shows the change in trees beside each percentage and adds a note where that count was under 1,000.
+
 Seven special-purpose NTAs have no 2015–16 street-tree records, and two of those also have none for 2005–06. They are published as missing and drawn in gray, never as zero trees.
 
 Borough density is total live trees divided by total land area across standard neighborhood NTAs, not an average of neighborhood densities.
