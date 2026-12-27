@@ -856,7 +856,8 @@ function updatePanel(p) {
   }
   const changeNote = document.getElementById('tp-change-note');
   changeNote.hidden = change == null;
-  changeNote.textContent = `Gains may be overstated: ${Number(p.tree_2005_unassigned_count).toLocaleString()} live trees in the 2005–06 citywide data could not be reliably placed in a neighborhood, so they are missing from the earlier counts.`
+  const boroughLabel = p.boro_name === 'Bronx' ? 'the Bronx' : p.boro_name;
+  changeNote.textContent = `Gains may be overstated: ${Number(p.tree_2005_borough_unplaced_pct).toFixed(1)}% of live trees recorded in ${boroughLabel} in 2005–06 could not be reliably placed in a neighborhood (${Number(p.tree_2005_unassigned_count).toLocaleString()} citywide), so they are missing from the earlier counts.`
     + (p.trees_2005_placed > 0 ? ` This area's 2005–06 count includes ${Number(p.trees_2005_placed).toLocaleString()} trees placed by their coordinates.` : '');
   document.getElementById('tp-density').textContent = hasTrees ? dens.toFixed(0) : 'No data';
   document.getElementById('tp-density-comparison').hidden = !hasTrees;
@@ -1052,6 +1053,7 @@ async function downloadNeighborhoodReport() {
         `Stumps, 2015–16 (not counted): ${formatReportNumber(treeRecord.stumps_2015)}`,
         `Change in live trees, 2005–06 to 2015–16: ${formatReportNumber(treeRecord.tree_change)} trees (${formatReportNumber(treeRecord.pct_change, '%')})`,
         `Note: gains may be overstated. ${formatReportNumber(treeRecord.tree_2005_unassigned_count)} live 2005–06 trees citywide could not be reliably placed in a neighborhood.`,
+        `Share of ${treeRecord.boro_name} live 2005–06 trees left out: ${formatReportNumber(treeRecord.tree_2005_borough_unplaced_pct, '%')}`,
         `2005–06 trees placed by coordinates (included): ${formatReportNumber(treeRecord.trees_2005_placed)}`,
         `2005 live-tree mapping coverage: ${formatReportNumber(treeRecord.tree_2005_mapping_coverage_pct, '%')}`,
         '',

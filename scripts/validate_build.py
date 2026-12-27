@@ -71,6 +71,9 @@ else:
         errors.append(f"2005 tree mapping coverage is too low: {history_coverage}")
     if any(p.get("tree_2005_unassigned_count") is None for p in props):
         errors.append("2005 unassigned tree count metadata is missing")
+    borough_shares={(p.get("boro_name"),p.get("tree_2005_borough_unplaced_pct")) for p in props}
+    if len(borough_shares)!=5 or any(not isinstance(share,(int,float)) or not 0<=share<=10 for _,share in borough_shares):
+        errors.append(f"borough shares of left-out 2005 trees are missing or inconsistent: {sorted(borough_shares,key=str)}")
 if not HEAT_DATA.exists(): errors.append("official HVI GeoJSON is missing")
 else:
     heat_features=json.loads(HEAT_DATA.read_text()).get("features",[])
@@ -83,6 +86,9 @@ else:
     if any(p.get("hvi_source_year")!=2023 for p in heat_props): errors.append("unexpected HVI source year")
     if any(not isinstance(p.get("hvi_score"),int) or not 1<=p["hvi_score"]<=5 for p in heat_props):
         errors.append("HVI score is outside the official 1-5 range")
+    for field,low,high in (("surface_temp_f",60,120),("greenspace_pct",0,100),("households_ac_pct",0,100)):
+        if any(type(p.get(field)) not in (int,float) or not low<=p[field]<=high for p in heat_props):
+            errors.append(f"HVI field {field} is not a number from {low} to {high}")
     if any("estimated" in key.lower() for p in heat_props for key in p):
         errors.append("estimated field appears in native HVI product")
 if not FLOOD_DATA.exists(): errors.append("official FVI GeoJSON is missing")

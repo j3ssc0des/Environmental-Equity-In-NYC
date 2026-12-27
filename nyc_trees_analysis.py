@@ -23,7 +23,7 @@ from folium import GeoJson, LayerControl
 from branca.colormap import StepColormap
 from branca.element import Element
 import geopandas as gpd
-from scripts.tree_placement import FIELDS, screen_records, supported_zip_pairs
+from scripts.tree_placement import BOROUGHS, FIELDS, screen_records, supported_zip_pairs
 warnings.filterwarnings("ignore")
 
 # ────────────────────────────────────────────────────────────────
@@ -207,6 +207,19 @@ try:
     merged["trees_2005"] = merged["trees_2005"] + merged["trees_2005_placed"]
     if int(merged["trees_2005_placed"].sum()) != len(placed):
         raise ValueError("Placed 2005 trees were lost in the neighborhood join")
+    # Left-out trees are uneven across boroughs, so publish each borough's share.
+    # Uses the borough recorded for each tree, the only location known for all of them.
+    borough_live = pd.DataFrame(_fetch(
+        "https://data.cityofnewyork.us/resource/29bw-z7pj.json",
+        params={"$select": "borocode,COUNT(*) as trees", "$where": "status!='Dead'", "$group": "borocode"},
+    ).json()).set_index("borocode")["trees"].astype(int)
+    if int(borough_live.sum()) != tree_2005_total or set(borough_live.index) != set(BOROUGHS):
+        raise ValueError("2005 borough totals do not match the citywide live-tree total")
+    left_out = uncoded.loc[~uncoded["objectid"].isin(placed["objectid"]), "borocode"].value_counts()
+    borough_unplaced_pct = (100 * left_out.reindex(borough_live.index, fill_value=0) / borough_live).round(1)
+    merged["tree_2005_borough_unplaced_pct"] = merged["boro_name"].map(borough_unplaced_pct.rename(index=BOROUGHS))
+    if merged["tree_2005_borough_unplaced_pct"].isna().any():
+        raise ValueError("A neighborhood has no borough share of left-out 2005 trees")
     tree_2005_unassigned_count -= len(placed)
     tree_2005_mapping_coverage_pct = round(100 * int(merged["trees_2005"].sum()) / tree_2005_total, 1)
     print(f"   ✓ {len(placed):,} placed · {tree_2005_unassigned_count:,} left out · "
@@ -261,12 +274,10 @@ try:
     heat_gdf["hvi_score"] = pd.to_numeric(heat_gdf["HVI_RANK"], errors="raise").astype(int)
     if not heat_gdf["hvi_score"].between(1, 5).all():
         raise ValueError("Official HVI scores fall outside the published 1–5 range")
-    pd.to_numeric(heat_gdf["SURFACE_TEMP"], errors="raise")
-    pd.to_numeric(heat_gdf["GREENSPACE"], errors="raise")
-    pd.to_numeric(heat_gdf["PCT_HOUSEHOLDS_AC"], errors="raise")
-    heat_gdf["surface_temp_f"] = heat_gdf["SURFACE_TEMP"]
-    heat_gdf["greenspace_pct"] = heat_gdf["GREENSPACE"]
-    heat_gdf["households_ac_pct"] = heat_gdf["PCT_HOUSEHOLDS_AC"]
+    # The source file is read as text; publish these as numbers so downloads sort and average correctly.
+    heat_gdf["surface_temp_f"] = pd.to_numeric(heat_gdf["SURFACE_TEMP"], errors="raise")
+    heat_gdf["greenspace_pct"] = pd.to_numeric(heat_gdf["GREENSPACE"], errors="raise")
+    heat_gdf["households_ac_pct"] = pd.to_numeric(heat_gdf["PCT_HOUSEHOLDS_AC"], errors="raise")
     heat_gdf["nta_code"] = heat_gdf["NTACode"]
     heat_gdf["nta_name"] = heat_gdf["GEONAME"]
     heat_gdf["boro_name"] = heat_gdf["boroname"]
@@ -345,6 +356,7 @@ export_cols = [
     "data_mode", "generated_at", "tree_source_year", "geography_vintage",
     "dataset_geography", "geometry",
     "tree_2005_unassigned_count", "tree_2005_mapping_coverage_pct",
+    "tree_2005_borough_unplaced_pct",
 ]
 merged[export_cols].to_file(OUTPUT_DATA, driver="GeoJSON")
 # One row per placed tree, so every added record can be checked against the source.

@@ -226,6 +226,7 @@ test('tree panel separates dead trees and shows missing data', async ({ page }, 
   await expect(page.locator('#tp-trees-wave-label')).toContainText('Live street trees');
   await expect(page.locator('#tp-trees-dead')).toContainText(/dead trees and .* stumps/);
   await expect(page.locator('#tp-change-note')).toContainText('could not be reliably placed');
+  await expect(page.locator('#tp-change-note')).toContainText(/\d\.\d% of live trees recorded in (the Bronx|Brooklyn|Manhattan|Queens|Staten Island) in 2005–06/);
   await selectTreeNeighborhood(page, 'Rikers Island');
   await expect(page.locator('#tp-trees-count')).toHaveText('No data');
   await expect(page.locator('#tp-change')).toHaveText('No data');

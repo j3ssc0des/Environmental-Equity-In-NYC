@@ -30,6 +30,18 @@ Applied to trees the city did code, the same rule accepts 387,211 records and ag
 
 The remaining 18,212 live records are left out rather than guessed, giving 96.9% coverage. Because they are missing only from the earlier wave, neighborhood gains may be overstated and losses understated; the interface says so beside each change value.
 
+The left-out trees are not spread evenly, so this affects some boroughs more than others:
+
+| Borough | Live 2005–06 trees left out | Change in mapped trees | Change if left-out trees are counted |
+|---|---|---|---|
+| Bronx | 5.4% | +45.5% | +36.7% |
+| Brooklyn | 2.0% | +22.6% | +20.1% |
+| Manhattan | 2.2% | +29.3% | +27.3% |
+| Queens | 3.4% | +4.1% | +0.6% |
+| Staten Island | 3.2% | +6.5% | +3.1% |
+
+The last column compares 2015–16 with every live 2005–06 tree, using the borough recorded for each tree. Mapped trees use the borough of their NTA, which differs from the recorded borough for a small number of trees. The share left out in a single neighborhood is unknown. Each NTA publishes its borough's share as `tree_2005_borough_unplaced_pct`.
+
 The tree-change map is colored by percent change in live trees, not by the number of trees, so large neighborhoods do not stand out only because of their size. "Little change" means within 5% either way. Percentages can look extreme where the 2005–06 count was small, so the map shows the change in trees beside each percentage and adds a note where that count was under 1,000.
 
 Seven special-purpose NTAs have no 2015–16 street-tree records, and two of those also have none for 2005–06. They are published as missing and drawn in gray, never as zero trees.
