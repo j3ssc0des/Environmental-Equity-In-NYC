@@ -8,7 +8,7 @@ A Python script turns official data into GeoJSON and a Folium map. The site is p
 
 - `nyc_trees_analysis.py`: fetches sources, builds the data and map
 - `index.html`: the whole interface; loads the map in an iframe
-- `assets/interpretation.mjs`: rules that write the neighborhood explanations
+- `assets/interpretation.mjs`: rules that write the neighborhood explanations. After editing it, update its `?v=` in `index.html` so browsers don't load an old copy; validation prints the right value
 - `data/sources.json`: source registry
 - `docs/methodology.md`: methods and limitations
 
