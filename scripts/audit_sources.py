@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Audit declared public data sources and write a machine-readable report."""
-import csv, io, json, subprocess, sys
+import csv, io, json, struct, subprocess, sys, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,6 +19,15 @@ def get_text(url):
                           check=True,capture_output=True,text=True)
     return result.stdout
 
+def get_shapefile_fields(url):
+    """Read column names from the .dbf header inside a zipped shapefile."""
+    result=subprocess.run(["curl","-fsSL","--max-time","45","-A","nyc-environmental-atlas-audit/1.0",url],
+                          check=True,capture_output=True)
+    with zipfile.ZipFile(io.BytesIO(result.stdout)) as archive:
+        dbf=archive.read(next(name for name in archive.namelist() if name.lower().endswith(".dbf")))
+    header_length=struct.unpack("<H",dbf[8:10])[0]
+    return [dbf[i:i+11].split(b"\0")[0].decode("ascii") for i in range(32,header_length-1,32)]
+
 def audit(source):
     observed_reference_year=None
     reference_period=None
@@ -28,6 +37,9 @@ def audit(source):
     elif source["kind"] == "static_csv":
         url=source["url"]
         payload=list(csv.DictReader(io.StringIO(get_text(url))))
+    elif source["kind"] == "static_shapefile":
+        url=source["url"]
+        payload=[dict.fromkeys(get_shapefile_fields(url))]
     else:
         url=("https://api.censusreporter.org/1.0/data/show/latest?"
              "table_ids=B19013%2CB11001&geo_ids=140%7C04000US36")

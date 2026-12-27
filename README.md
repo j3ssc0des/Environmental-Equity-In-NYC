@@ -14,7 +14,7 @@ The current release focuses on three questions:
 
 - How did recorded street-tree counts and density change between the 2005–06 and 2015–16 censuses?
 - How does the official 2023 Heat Vulnerability Index vary across 2020 NTAs?
-- How does NYC's official Flood Vulnerability Index vary across census tracts and future storm-surge scenarios?
+- How does NYC's official Flood Vulnerability Index vary across 2020 census tracts and future storm-surge scenarios?
 
 ### What this does not measure yet
 
@@ -23,10 +23,10 @@ Despite the repository name, the atlas does not currently include income, race, 
 ## Current module
 
 - Live street-tree counts and density, with dead trees and stumps listed separately
-- Historical tree-count change
+- Historical tree change, mapped by percent and shown with exact counts
 - Official 2023 Heat Vulnerability Index scores and published component values
 - Official present and future Flood Vulnerability Index scenario values
-- Separate, explicitly labeled 2010 NTA, 2020 NTA, and census-tract geographies
+- Separate, explicitly labeled 2010 NTA, 2020 NTA, and 2020 census-tract geographies
 - A compact map-first interface with expandable neighborhood details
 - A persistent interpretation sidebar with source-bound neighborhood narratives
 - A predictive, keyboard-accessible neighborhood search that preserves location across metrics
@@ -51,6 +51,7 @@ The optional interpretation disclosure uses transparent rules, links directly to
 - `data/sources.json` is the source registry.
 - `scripts/verify_tree_placement.py` tests the 2005 tree-placement rule against every tree the city already coded.
 - `scripts/audit_sources.py` checks availability and schema drift.
+- `scripts/check_docs.py` fails pull requests when the docs miss a source, disagree with the data, or point to a missing file.
 - Pull requests build from official sources and validate output without deploying.
 - `main` deploys to GitHub Pages only after rebuilding, validating, and passing the browser tests.
 - A weekly scheduled build detects upstream changes.
@@ -59,13 +60,18 @@ The optional interpretation disclosure uses transparent rules, links directly to
 
 ## Local build
 
+You need Python 3.11 (the pinned packages failed to install on 3.14) and Node 20 or newer.
+
 ```bash
-python3 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+npm ci
+npx playwright install chromium
 python scripts/audit_sources.py
 python nyc_trees_analysis.py
 python scripts/validate_build.py
+python scripts/check_docs.py
 npm test
 npm run test:e2e
 python3 -m http.server 8000
@@ -78,6 +84,7 @@ Then open `http://127.0.0.1:8000/`. The interface reads validated GeoJSON direct
 - [NYC Street Tree Census 2015](https://data.cityofnewyork.us/d/uvpi-gqnh)
 - [NYC Street Tree Census 2005](https://data.cityofnewyork.us/d/29bw-z7pj)
 - [2010 tract-to-NTA crosswalk](https://data.cityofnewyork.us/d/8ius-dhrr)
+- [2010 Census tract boundaries and land area](https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html) from the US Census Bureau ([file](https://www2.census.gov/geo/tiger/GENZ2010/gz_2010_36_140_00_500k.zip))
 - [NYC DOHMH Heat Vulnerability Index 2023](https://a816-dohbesp.nyc.gov/IndicatorPublic/data-features/hvi/)
 - [NYC Planning 2020 Neighborhood Tabulation Areas](https://data.cityofnewyork.us/d/9nt8-h7nd)
 - [NYC Flood Vulnerability Index](https://data.cityofnewyork.us/d/mrjc-v9pm)
