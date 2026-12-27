@@ -35,8 +35,8 @@ facts={
         "dead 2015 trees":f"{total('dead_2015'):,}", "2015 stumps":f"{total('stumps_2015'):,}",
         "city-coded 2005 trees":f"{total('trees_2005')-total('trees_2005_placed'):,}",
         "placed 2005 trees":f"{total('trees_2005_placed'):,}", "unplaced 2005 trees":f"{unplaced:,}",
-        **{f"{boro} trees left out":f"| {boro} | {share}% |" for boro,share in
-           sorted({(p["boro_name"],p["tree_2005_borough_unplaced_pct"]) for p in trees})},
+        **{f"{boro} trees left out":f"| {boro} | {share}% | {a:,} | {b:,} | {100*(b/a-1):+.1f}% |" for boro,share,a,b in
+           sorted({(p["boro_name"],p["tree_2005_borough_unplaced_pct"],p["borough_live_2005"],p["borough_live_2015"]) for p in trees})},
         "2005 coverage":f"{trees[0]['tree_2005_mapping_coverage_pct']}%",
     },
     "docs/data-catalog.md":{

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { buildInterpretation } from '../assets/interpretation.mjs';
+import { buildInterpretation, treeChangeFinding } from '../assets/interpretation.mjs';
 
 const snapshot = JSON.parse(await readFile(new URL('../data/processed/nta_environmental_snapshot.geojson', import.meta.url), 'utf8'));
 const heatSnapshot = JSON.parse(await readFile(new URL('../data/processed/nta2020_heat_vulnerability.geojson', import.meta.url), 'utf8'));
@@ -127,4 +127,14 @@ test('every published neighborhood and metric produces safe, bounded prose', () 
       assert.ok(result.sources.every(source => source.url.startsWith('https://')));
     }
   }
+});
+
+test('tree change finding uses complete borough totals', () => {
+  assert.equal(treeChangeFinding(rows),
+    'New York City recorded about 12% more living street trees in 2015–16 than in 2005–06. Every borough recorded more, from less than 1% in Queens to about 37% in the Bronx.');
+  assert.equal(treeChangeFinding(rows.map(row => ({ ...row, borough_live_2005: null }))), null);
+  assert.equal(treeChangeFinding(rows.filter(row => row.boro_name !== 'Queens')), null);
+  const decline = treeChangeFinding(rows.map(row => row.boro_name === 'Queens' ? { ...row, borough_live_2015: 200000 } : row));
+  assert.doesNotMatch(decline, /Every borough/);
+  assert.match(decline, /15% fewer in Queens/);
 });

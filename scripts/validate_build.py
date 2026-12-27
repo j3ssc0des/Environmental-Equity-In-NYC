@@ -74,6 +74,12 @@ else:
     borough_shares={(p.get("boro_name"),p.get("tree_2005_borough_unplaced_pct")) for p in props}
     if len(borough_shares)!=5 or any(not isinstance(share,(int,float)) or not 0<=share<=10 for _,share in borough_shares):
         errors.append(f"borough shares of left-out 2005 trees are missing or inconsistent: {sorted(borough_shares,key=str)}")
+    borough_totals={(p.get("boro_name"),p.get("borough_live_2005"),p.get("borough_live_2015")) for p in props}
+    if len(borough_totals)!=5 or any(None in row for row in borough_totals): errors.append("borough tree totals are missing or inconsistent")
+    else:
+        if sum(row[1] for row in borough_totals)!=city_coded+placed_total+props[0]["tree_2005_unassigned_count"]:
+            errors.append("2005 borough totals do not include every live tree")
+        if sum(row[2] for row in borough_totals)!=CENSUS_2015_TOTALS["trees_2015"]: errors.append("2015 borough totals do not include every live tree")
 if not HEAT_DATA.exists(): errors.append("official HVI GeoJSON is missing")
 else:
     heat_features=json.loads(HEAT_DATA.read_text()).get("features",[])

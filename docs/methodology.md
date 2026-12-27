@@ -28,19 +28,19 @@ The official 2005 file contains 584,252 live-tree records, but 23,541 of them ca
 
 Applied to trees the city did code, the same rule accepts 387,211 records and agrees with the city's NTA code for 99.950% of them. `scripts/verify_tree_placement.py` reproduces that test. This shows that the coordinates reproduce the city's assignments; it cannot prove that each original field record was located correctly. Every placed tree is listed in `data/processed/tree_2005_placed_records.csv` with its source `objectid`, and each NTA publishes its placed count as `trees_2005_placed`. Dead blank-code records are not placed.
 
-The remaining 18,212 live records are left out rather than guessed, giving 96.9% coverage. Because they are missing only from the earlier wave, neighborhood gains may be overstated and losses understated; the interface says so beside each change value.
+The remaining 18,212 live records are left out rather than guessed, giving 96.9% coverage. Because they are missing only from the earlier wave, neighborhood gains may be overstated and losses understated. The interface gives the borough share beside each neighborhood change.
 
-The left-out trees are not spread evenly, so this affects some boroughs more than others:
+The left-out trees are not spread evenly, so neighborhood changes are affected more in some boroughs than in others. Borough totals avoid the problem: they use the borough recorded for each tree and include every live tree in both waves.
 
-| Borough | Live 2005–06 trees left out | Change in mapped trees | Change if left-out trees are counted |
-|---|---|---|---|
-| Bronx | 5.4% | +45.5% | +36.7% |
-| Brooklyn | 2.0% | +22.6% | +20.1% |
-| Manhattan | 2.2% | +29.3% | +27.3% |
-| Queens | 3.4% | +4.1% | +0.6% |
-| Staten Island | 3.2% | +6.5% | +3.1% |
+| Borough | 2005–06 trees with no neighborhood | All live trees, 2005–06 | All live trees, 2015–16 | Change |
+|---|---|---|---|---|
+| Bronx | 5.4% | 58,759 | 80,585 | +37.1% |
+| Brooklyn | 2.0% | 141,322 | 169,744 | +20.1% |
+| Manhattan | 2.2% | 49,223 | 62,427 | +26.8% |
+| Queens | 3.4% | 236,523 | 237,974 | +0.6% |
+| Staten Island | 3.2% | 98,425 | 101,443 | +3.1% |
 
-The last column compares 2015–16 with every live 2005–06 tree, using the borough recorded for each tree. Mapped trees use the borough of their NTA, which differs from the recorded borough for a small number of trees. The share left out in a single neighborhood is unknown. Each NTA publishes its borough's share as `tree_2005_borough_unplaced_pct`.
+Citywide, live trees rose from 584,252 to 652,173 (+11.6%). The site's street-tree change finding uses these complete totals. The two waves were separate surveys, so some of the difference may come from how trees were counted. The share left out in a single neighborhood is unknown. Each NTA publishes its borough's values as `tree_2005_borough_unplaced_pct`, `borough_live_2005`, and `borough_live_2015`.
 
 The tree-change map is colored by percent change in live trees, not by the number of trees, so large neighborhoods do not stand out only because of their size. "Little change" means within 5% either way. Percentages can look extreme where the 2005–06 count was small, so the map shows the change in trees beside each percentage and adds a note where that count was under 1,000.
 
