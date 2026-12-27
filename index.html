@@ -232,7 +232,8 @@
 
     .nta-name { font-size: 1.05rem; font-weight: 600; color: #fff; line-height: 1.25; margin-bottom: 6px; }
     .nta-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-    .nta-boro { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.1em; color: var(--muted); }
+    /* On its own line, so the badge and buttons share one row whatever the name's length. */
+    .nta-boro { flex: 0 0 100%; font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.1em; color: var(--muted); }
     .eq-badge { font-family: var(--mono); font-size: 0.56rem; letter-spacing: 0.12em; padding: 2px 7px; border-radius: 3px; text-transform: uppercase; }
     .share-actions { display: inline-flex; gap: 6px; white-space: nowrap; }
     .share-btn {
@@ -449,6 +450,11 @@
       .nav-right { display: none; }
       .nav-tab { min-width: 0; padding: 6px 4px; font-size: 0.68rem; }
       .stat { margin: 0; }
+    }
+    @media (max-width: 350px) {
+      .nta-meta, .share-actions { gap: 4px; }
+      .share-btn { padding: 3px 5px; letter-spacing: .04em; }
+      .eq-badge { padding: 2px 5px; letter-spacing: 0.06em; }
     }
   </style>
 </head>
