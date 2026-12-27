@@ -23,7 +23,7 @@ from folium import GeoJson, LayerControl
 from branca.colormap import StepColormap
 from branca.element import Element
 import geopandas as gpd
-from scripts.tree_placement import FIELDS, screen_records, supported_zip_pairs
+from scripts.tree_placement import BOROUGHS, FIELDS, screen_records, supported_zip_pairs
 warnings.filterwarnings("ignore")
 
 # ────────────────────────────────────────────────────────────────
@@ -207,6 +207,27 @@ try:
     merged["trees_2005"] = merged["trees_2005"] + merged["trees_2005_placed"]
     if int(merged["trees_2005_placed"].sum()) != len(placed):
         raise ValueError("Placed 2005 trees were lost in the neighborhood join")
+    # Left-out trees are uneven across boroughs, so publish each borough's share. Borough totals
+    # use the borough recorded for each tree, so they include trees with no known neighborhood.
+    def _borough_totals(dataset, live, expected):
+        totals = pd.DataFrame(_fetch(
+            f"https://data.cityofnewyork.us/resource/{dataset}.json",
+            params={"$select": "borocode,COUNT(*) as trees", "$where": live, "$group": "borocode"},
+        ).json()).set_index("borocode")["trees"].astype(int)
+        if int(totals.sum()) != expected or set(totals.index) != set(BOROUGHS):
+            raise ValueError(f"Borough totals for {dataset} do not match the citywide live-tree total")
+        return totals.rename(index=BOROUGHS)
+
+    borough_2005 = _borough_totals("29bw-z7pj", "status!='Dead'", tree_2005_total)
+    borough_2015 = _borough_totals("uvpi-gqnh", "status='Alive'", int(df15["trees_2015"].sum()))
+    left_out = uncoded.loc[~uncoded["objectid"].isin(placed["objectid"]), "borocode"].map(BOROUGHS).value_counts()
+    merged["borough_live_2005"] = merged["boro_name"].map(borough_2005)
+    merged["borough_live_2015"] = merged["boro_name"].map(borough_2015)
+    merged["tree_2005_borough_unplaced_pct"] = merged["boro_name"].map(
+        (100 * left_out.reindex(borough_2005.index, fill_value=0) / borough_2005).round(1)
+    )
+    if merged[["borough_live_2005", "borough_live_2015", "tree_2005_borough_unplaced_pct"]].isna().any().any():
+        raise ValueError("A neighborhood has no borough tree totals")
     tree_2005_unassigned_count -= len(placed)
     tree_2005_mapping_coverage_pct = round(100 * int(merged["trees_2005"].sum()) / tree_2005_total, 1)
     print(f"   ✓ {len(placed):,} placed · {tree_2005_unassigned_count:,} left out · "
@@ -261,12 +282,10 @@ try:
     heat_gdf["hvi_score"] = pd.to_numeric(heat_gdf["HVI_RANK"], errors="raise").astype(int)
     if not heat_gdf["hvi_score"].between(1, 5).all():
         raise ValueError("Official HVI scores fall outside the published 1–5 range")
-    pd.to_numeric(heat_gdf["SURFACE_TEMP"], errors="raise")
-    pd.to_numeric(heat_gdf["GREENSPACE"], errors="raise")
-    pd.to_numeric(heat_gdf["PCT_HOUSEHOLDS_AC"], errors="raise")
-    heat_gdf["surface_temp_f"] = heat_gdf["SURFACE_TEMP"]
-    heat_gdf["greenspace_pct"] = heat_gdf["GREENSPACE"]
-    heat_gdf["households_ac_pct"] = heat_gdf["PCT_HOUSEHOLDS_AC"]
+    # The source file is read as text; publish these as numbers so downloads sort and average correctly.
+    heat_gdf["surface_temp_f"] = pd.to_numeric(heat_gdf["SURFACE_TEMP"], errors="raise")
+    heat_gdf["greenspace_pct"] = pd.to_numeric(heat_gdf["GREENSPACE"], errors="raise")
+    heat_gdf["households_ac_pct"] = pd.to_numeric(heat_gdf["PCT_HOUSEHOLDS_AC"], errors="raise")
     heat_gdf["nta_code"] = heat_gdf["NTACode"]
     heat_gdf["nta_name"] = heat_gdf["GEONAME"]
     heat_gdf["boro_name"] = heat_gdf["boroname"]
@@ -345,6 +364,7 @@ export_cols = [
     "data_mode", "generated_at", "tree_source_year", "geography_vintage",
     "dataset_geography", "geometry",
     "tree_2005_unassigned_count", "tree_2005_mapping_coverage_pct",
+    "tree_2005_borough_unplaced_pct", "borough_live_2005", "borough_live_2015",
 ]
 merged[export_cols].to_file(OUTPUT_DATA, driver="GeoJSON")
 # One row per placed tree, so every added record can be checked against the source.
@@ -559,8 +579,7 @@ _TOOLTIP_JS = """
            +(chg>=0?'+':'-')
            +Math.abs(chg).toLocaleString()+' live trees since 2005'
            +(p.pct_change==null?'':' ('+(p.pct_change>=0?'+':'-')+Math.abs(p.pct_change).toFixed(1)+'%)')+'</div>'
-           +'<span style="color:#9aa59f;font-size:10px">Gains may be overstated'
-           +(p.trees_2005<1000?'<br>Small 2005 count: the percent can look extreme':'')+'</span>';
+           +(p.trees_2005<1000?'<span style="color:#9aa59f;font-size:10px">Small 2005 count: the percent can look extreme</span>':'');
     }else{
       html+='<span style="color:#9aa59f;font-size:10px">Official source geography</span>';
     }
@@ -650,7 +669,6 @@ _leg_change = (
     "<h4>Live Tree Change 2005&#x2192;2015 (%)</h4>"
     + "".join(_lr(color, label) for color, label in _change_classes)
     + _lr("#39433d", "No data")
-    + "<span>Gains may be overstated</span>"
 )
 _leg_heat = (
     "<h4>Official HVI (2023)</h4>"

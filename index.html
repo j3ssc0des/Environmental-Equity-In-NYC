@@ -254,7 +254,8 @@
     }
     .analysis-citation[hidden] { display: none; }
     #tp-trees-dead { margin-top: 10px; }
-    #tp-change-note { margin-bottom: 16px; }
+    #tp-change-note { margin: -6px 0 16px; font-size: 0.7rem; line-height: 1.5; color: var(--muted); }
+    #tp-change-note a { color: var(--green); }
     .analysis-citation a { color: var(--green); text-decoration: none; }
     .analysis-citation a:not(:last-child)::after { content: ' ·'; color: var(--muted); }
     .analysis-citation a:hover,.analysis-citation a:focus-visible { text-decoration: underline; outline: none; }
@@ -525,7 +526,7 @@
                   <div class="sec-val neutral" id="tp-density"></div>
                 </div>
               </div>
-              <div class="score-note" id="tp-change-note"></div>
+              <div id="tp-change-note"><span id="tp-change-note-text"></span> <a href="docs/methodology.md">Details</a></div>
               <div class="cmp-section" id="tp-density-comparison">
                 <div class="cmp-label-row">
                   <span class="cmp-label">Density vs all standard neighborhoods (<span id="tp-density-reference">loading</span>)</span>
@@ -641,7 +642,7 @@
         <p>Heat mode uses NYC DOHMH's published 2023 HVI scores directly on 2020 NTA boundaries.</p>
       </div>
       <div class="finding">
-        <div class="finding-tag">Largest recorded gain</div>
+        <div class="finding-tag">Street-tree change</div>
         <p id="finding-change">Recorded live street trees changed between the two censuses.</p>
       </div>
     </div>
@@ -679,7 +680,7 @@
   </footer>
 
 <script type="module">
-import { buildInterpretation } from './assets/interpretation.mjs';
+import { buildInterpretation, treeChangeFinding } from './assets/interpretation.mjs';
 
 /* ── SHARED STATE ──────────────────────────────────────────── */
 let ntaData      = [];
@@ -856,8 +857,9 @@ function updatePanel(p) {
   }
   const changeNote = document.getElementById('tp-change-note');
   changeNote.hidden = change == null;
-  changeNote.textContent = `Gains may be overstated: ${Number(p.tree_2005_unassigned_count).toLocaleString()} live trees in the 2005–06 citywide data could not be reliably placed in a neighborhood, so they are missing from the earlier counts.`
-    + (p.trees_2005_placed > 0 ? ` This area's 2005–06 count includes ${Number(p.trees_2005_placed).toLocaleString()} trees placed by their coordinates.` : '');
+  const boroughLabel = p.boro_name === 'Bronx' ? 'the Bronx' : p.boro_name;
+  document.getElementById('tp-change-note-text').textContent =
+    `About ${Math.round(Number(p.tree_2005_borough_unplaced_pct))}% of 2005–06 trees in ${boroughLabel} aren't in these counts.`;
   document.getElementById('tp-density').textContent = hasTrees ? dens.toFixed(0) : 'No data';
   document.getElementById('tp-density-comparison').hidden = !hasTrees;
 
@@ -1052,6 +1054,7 @@ async function downloadNeighborhoodReport() {
         `Stumps, 2015–16 (not counted): ${formatReportNumber(treeRecord.stumps_2015)}`,
         `Change in live trees, 2005–06 to 2015–16: ${formatReportNumber(treeRecord.tree_change)} trees (${formatReportNumber(treeRecord.pct_change, '%')})`,
         `Note: gains may be overstated. ${formatReportNumber(treeRecord.tree_2005_unassigned_count)} live 2005–06 trees citywide could not be reliably placed in a neighborhood.`,
+        `Share of ${treeRecord.boro_name} live 2005–06 trees left out: ${formatReportNumber(treeRecord.tree_2005_borough_unplaced_pct, '%')}`,
         `2005–06 trees placed by coordinates (included): ${formatReportNumber(treeRecord.trees_2005_placed)}`,
         `2005 live-tree mapping coverage: ${formatReportNumber(treeRecord.tree_2005_mapping_coverage_pct, '%')}`,
         '',
@@ -1536,18 +1539,13 @@ function buildFindings() {
     .filter(isStandardNeighborhoodNTA)
     .filter(d => d.density_2015 != null)
     .sort((a,b) => Number(a.density_2015) - Number(b.density_2015));
-  const byGain = ntaData
-    .filter(isStandardNeighborhoodNTA)
-    .filter(d => d.tree_change != null)
-    .sort((a,b) => Number(b.tree_change) - Number(a.tree_change));
   const low = byDensity[0];
   const high = byDensity[byDensity.length - 1];
-  const topGain = byGain[0];
 
   if (low && high) document.getElementById('finding-spread').textContent =
     `${low.nta_name} has ${Math.round(Number(low.density_2015)).toLocaleString()} live street trees per km², while ${high.nta_name} reaches ${Math.round(Number(high.density_2015)).toLocaleString()}. These counts do not measure shade or canopy.`;
-  if (topGain) document.getElementById('finding-change').textContent =
-    `${topGain.nta_name} recorded the largest gain in live street trees, up ${Math.round(Number(topGain.tree_change)).toLocaleString()} between the 2005–06 and 2015–16 census waves. Gains may be overstated because ${Number(topGain.tree_2005_unassigned_count).toLocaleString()} live 2005–06 trees citywide could not be reliably placed in a neighborhood.`;
+  const change = treeChangeFinding(ntaData);
+  if (change) document.getElementById('finding-change').textContent = change;
 }
 
 function resetDerivedViews() {

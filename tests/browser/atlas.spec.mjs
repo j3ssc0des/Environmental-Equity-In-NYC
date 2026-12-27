@@ -225,7 +225,8 @@ test('tree panel separates dead trees and shows missing data', async ({ page }, 
   await selectTreeNeighborhood(page, 'Starrett City');
   await expect(page.locator('#tp-trees-wave-label')).toContainText('Live street trees');
   await expect(page.locator('#tp-trees-dead')).toContainText(/dead trees and .* stumps/);
-  await expect(page.locator('#tp-change-note')).toContainText('could not be reliably placed');
+  await expect(page.locator('#tp-change-note')).toContainText(/^About \d% of 2005–06 trees in Brooklyn aren't in these counts\. Details$/);
+  await expect(page.locator('#finding-change')).toContainText('New York City recorded about 12% more living street trees');
   await selectTreeNeighborhood(page, 'Rikers Island');
   await expect(page.locator('#tp-trees-count')).toHaveText('No data');
   await expect(page.locator('#tp-change')).toHaveText('No data');

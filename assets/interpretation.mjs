@@ -91,7 +91,7 @@ function treeInterpretation(p, references) {
   const percentChange = finite(p.pct_change);
   const trend = change === null || percentChange === null
     ? 'Historical change is unavailable.'
-    : `The recorded live count ${change >= 0 ? 'rose' : 'fell'} by ${formatNumber(Math.abs(change))} trees (${formatNumber(Math.abs(percentChange), 1)}%) between the 2005–06 and 2015–16 census waves; gains may be overstated because some 2005–06 records could not be placed in a neighborhood.`;
+    : `The recorded live count ${change >= 0 ? 'rose' : 'fell'} by ${formatNumber(Math.abs(change))} trees (${formatNumber(Math.abs(percentChange), 1)}%) between the 2005–06 and 2015–16 census waves.`;
   const rankText = cityPercentile === null
     ? 'A citywide percentile is unavailable.'
     : `That is higher than about ${cityPercentile}% of standard neighborhood NTAs`;
@@ -160,4 +160,28 @@ export function buildInterpretation(properties, metric, references = {}) {
   if (metric === 'heat') return heatInterpretation(p, references);
   if (metric === 'flood') return floodInterpretation(p, references);
   return treeInterpretation(p, references);
+}
+
+// Citywide and borough change from complete borough totals, which include the 2005–06
+// trees that have no known neighborhood. Returns null when the totals are missing.
+export function treeChangeFinding(rows) {
+  const boroughs = new Map();
+  for (const row of rows) {
+    const before = finite(row.borough_live_2005);
+    const after = finite(row.borough_live_2015);
+    if (!row.boro_name || !(before > 0) || after === null) return null;
+    boroughs.set(row.boro_name, { name: row.boro_name === 'Bronx' ? 'the Bronx' : row.boro_name, before, after });
+  }
+  if (boroughs.size !== 5) return null;
+  const list = [...boroughs.values()].map(b => ({ ...b, pct: 100 * (b.after / b.before - 1) })).sort((a, b) => a.pct - b.pct);
+  const sum = key => list.reduce((total, b) => total + b[key], 0);
+  const size = pct => Math.abs(pct) < 1 ? 'less than 1%' : `about ${Math.round(Math.abs(pct))}%`;
+  const direction = pct => pct >= 0 ? 'more' : 'fewer';
+  const city = 100 * (sum('after') / sum('before') - 1);
+  const low = list[0];
+  const high = list[list.length - 1];
+  const spread = low.pct > 0
+    ? `Every borough recorded more, from ${size(low.pct)} in ${low.name} to ${size(high.pct)} in ${high.name}.`
+    : `Results differed by borough, from ${size(low.pct)} ${direction(low.pct)} in ${low.name} to ${size(high.pct)} ${direction(high.pct)} in ${high.name}.`;
+  return `New York City recorded ${size(city)} ${direction(city)} living street trees in 2015–16 than in 2005–06. ${spread}`;
 }
