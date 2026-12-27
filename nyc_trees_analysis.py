@@ -590,6 +590,15 @@ _TOOLTIP_JS = """
   window.__activeLayerName = 'Tree Density (2015)';
   var tip = document.getElementById('custom-tooltip');
 
+  // A finger never "moves away", so the hover box would stay stuck after a tap.
+  // The panel already shows the tapped area, so the box is only for a mouse or trackpad.
+  var touching = false;
+  document.addEventListener('pointerdown', function(e){
+    touching = e.pointerType === 'touch';
+    if(touching) tip.style.display = 'none';
+  }, true);
+  document.addEventListener('pointermove', function(e){ if(e.pointerType === 'mouse') touching = false; }, true);
+
   // Attach mouseover / mousemove / mouseout / click to every GeoJSON feature
   var _attached = {};
   function attachEvents(layer){
@@ -600,6 +609,7 @@ _TOOLTIP_JS = """
         if(!_attached[lid]){
           _attached[lid] = true;
           sub.on('mouseover', function(e){
+            if(touching) return;
             tip.innerHTML = buildTooltipHTML(e.target.feature.properties);
             tip.style.display = 'block';
           });
