@@ -8,6 +8,10 @@ DATA=ROOT/"data/processed/nta_environmental_snapshot.geojson"
 HEAT_DATA=ROOT/"data/processed/nta2020_heat_vulnerability.geojson"
 PLACED_TREES=ROOT/"data/processed/tree_2005_placed_records.csv"
 FLOOD_DATA=ROOT/"data/processed/census_tract_flood_vulnerability.geojson"
+# Fixed totals from the official, completed tree censuses.
+CENSUS_2015_TOTALS={"trees_2015":652173,"dead_2015":13961,"stumps_2015":17654}
+CITY_CODED_LIVE_2005=560711
+NYC_COUNTIES=("36005","36047","36061","36081","36085")
 errors=[]
 if not DATA.exists(): errors.append("processed GeoJSON is missing")
 else:
@@ -28,9 +32,21 @@ else:
         if p.get("tree_change")!=(None if a is None or b is None else b-a): errors.append(f"{p.get('nta_code')} tree change does not match its live counts")
     if not all(sum(p.get(c) or 0 for p in props)>0 for c in ("dead_2005","dead_2015","stumps_2015")):
         errors.append("dead tree and stump counts are missing")
+    no_area=[p.get("nta_code") for p in props if not (p.get("area_km2") or 0)>0]
+    if no_area: errors.append(f"tree NTAs have missing or zero land area: {no_area}")
+    total_area=sum(p.get("area_km2") or 0 for p in props)
+    if not 775<=total_area<=795: errors.append(f"total land area is {total_area:.2f} km²; expected 775-795 (NYC is about 783.8)")
+    for field,expected in CENSUS_2015_TOTALS.items():
+        total=sum(p.get(field) or 0 for p in props)
+        if total!=expected: errors.append(f"{field} total is {total}; the official census total is {expected}")
+    placed_total=sum(p.get("trees_2005_placed") or 0 for p in props)
+    city_coded=sum(p.get("trees_2005") or 0 for p in props)-placed_total
+    if city_coded!=CITY_CODED_LIVE_2005:
+        errors.append(f"2005 live trees minus placed trees is {city_coded}; the official city-coded total is {CITY_CODED_LIVE_2005}")
     if not PLACED_TREES.exists(): errors.append("list of coordinate-placed 2005 trees is missing")
     else:
         with PLACED_TREES.open(newline="") as handle: placed=list(csv.DictReader(handle))
+        if len(placed)!=placed_total: errors.append(f"placed 2005 tree total is {placed_total}, but {len(placed)} are listed")
         listed={}
         for row in placed: listed[row["nta_code"]]=listed.get(row["nta_code"],0)+1
         published={p["nta_code"]:p["trees_2005_placed"] for p in props if p.get("trees_2005_placed")}
@@ -77,10 +93,13 @@ else:
     if len({p.get("geoid") for p in flood_props})!=len(flood_features): errors.append("duplicate FVI tract GEOIDs detected")
     if any(p.get("data_mode")!="official" or p.get("dataset_geography")!="CensusTract" for p in flood_props):
         errors.append("non-official or transformed FVI geography detected")
+    bad_geoids=[p.get("geoid") for p in flood_props
+                if not re.fullmatch(r"[0-9]{11}",str(p.get("geoid"))) or not str(p.get("geoid")).startswith(NYC_COUNTIES)]
+    if bad_geoids: errors.append(f"{len(bad_geoids)} FVI tract GEOIDs are not 11-digit NYC codes, e.g. {bad_geoids[:3]}")
     def expected_tract_name(geoid):
         suffix="" if geoid[9:]=="00" else f".{geoid[9:]}"
         return f"Census tract {int(geoid[5:9])}{suffix}"
-    misnamed=[p.get("geoid") for p in flood_props if p.get("tract_name")!=expected_tract_name(str(p.get("geoid")))]
+    misnamed=[p.get("geoid") for p in flood_props if p.get("geoid") not in bad_geoids and p.get("tract_name")!=expected_tract_name(str(p.get("geoid")))]
     if misnamed: errors.append(f"{len(misnamed)} FVI tract names do not match their GEOIDs, e.g. {misnamed[:3]}")
     for field in ("fshri","ss_cur","ss_50s","ss_80s","tid_20s","tid_50s","tid_80s"):
         if any(p.get(field) is not None and (not isinstance(p[field],int) or not 1<=p[field]<=5) for p in flood_props):

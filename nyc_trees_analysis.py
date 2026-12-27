@@ -65,6 +65,13 @@ def _assert_unique_nta(frame, stage):
     if len(duplicates):
         raise ValueError(f"Duplicate NTA codes after {stage}: {sorted(duplicates.tolist())}")
 
+def _assert_land_area(frame, column):
+    """Stop the build, naming each NTA whose land area is missing or not positive."""
+    bad = frame.loc[~(frame[column] > 0), ["nta_code", "nta_name"]]
+    if len(bad):
+        names = ", ".join(f"{row.nta_code} ({row.nta_name})" for row in bad.itertuples())
+        raise ValueError(f"Missing or non-positive land area for {len(bad)} NTAs: {names}")
+
 def _tract_name(geoid):
     """Format an 11-digit tract GEOID, e.g. 36047058000 -> 'Census tract 580'."""
     geoid = str(geoid)
@@ -205,7 +212,9 @@ try:
     print(f"   ✓ {len(placed):,} placed · {tree_2005_unassigned_count:,} left out · "
           f"coverage {tree_2005_mapping_coverage_pct:.1f}%")
 
-    # Census TIGER land area excludes water and is already measured in m².
+    # CENSUSAREA is land area in square miles, excluding water; it was converted to km² above.
+    # Check before rounding and clipping, which would hide a zero or negative area.
+    _assert_land_area(merged, "land_km2")
     merged["area_km2"] = merged["land_km2"].round(2).clip(lower=0.1)
 
     # Centroid lat/lon for circle markers
@@ -313,7 +322,8 @@ except Exception as exc:
 # 3.  DERIVED METRICS
 # ════════════════════════════════════════════════════════════════
 
-merged["area_km2"]     = pd.to_numeric(merged["area_km2"], errors="coerce").fillna(1)
+merged["area_km2"]     = pd.to_numeric(merged["area_km2"], errors="raise")
+_assert_land_area(merged, "area_km2")
 merged["density_2015"] = (merged["trees_2015"].astype("Float64") / merged["area_km2"]).round(1).astype(float)
 merged["density_2005"] = (merged["trees_2005"].astype("Float64") / merged["area_km2"]).round(1).astype(float)
 merged["tree_change"]  = merged["trees_2015"] - merged["trees_2005"]
