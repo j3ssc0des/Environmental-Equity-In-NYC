@@ -16,7 +16,7 @@ The downloadable combined location report applies the same point-in-polygon navi
 
 Tree counts come from the NYC Parks 2005–06 and 2015–16 Street Tree Censuses. The interface lets you switch the active census wave while retaining the same NTA geography. Density is count divided by land area, not total polygon area. Street-tree counts do not represent park trees, private trees, forest, wetlands, or total canopy.
 
-Counts, density, and change use live trees only. For 2015–16 that means records with status `Alive`; `Dead` (13,961) and `Stump` (17,654) records are published separately. For 2005–06 it means `Excellent`, `Good`, or `Poor`; `Dead` records (8,120) are published separately. The 2005–06 file has no stump status, so the two waves do not classify removed trees identically.
+Counts, density, and change use live trees only. For 2015–16 that means records with status `Alive`; `Dead` (13,961) and `Stump` (17,654) records are published separately. For 2005–06 it means `Excellent`, `Good`, or `Poor`; `Dead` records (8,120) are published separately. The map shows 7,634 of those dead records because the other 486 have a blank NTA code and are not placed in a neighborhood. The 2005–06 file has no stump status, so the two waves do not classify removed trees identically.
 
 The official 2005 file contains 584,252 live-tree records, but 23,541 of them carry only a blank NTA code. The project keeps the city's own code for the other 560,711 and places 5,329 of the blank-code records using their published coordinates. A record is placed only when all of these hold:
 
