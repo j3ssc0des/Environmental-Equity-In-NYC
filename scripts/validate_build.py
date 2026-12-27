@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fail CI when a generated site is incomplete, demo-backed, or misleading."""
-import csv, json, re, sys
+import csv, hashlib, json, re, sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -118,6 +118,10 @@ else:
             errors.append(f"FVI field {field} is outside the official 1-5 range")
 html=(ROOT/"index.html").read_text()
 map_html=(ROOT/"nyc_trees_map.html").read_text()
+# Browsers keep old files for up to 10 minutes. The version changes with the file, so a new page never loads an old one.
+rules_version=hashlib.sha256((ROOT/"assets/interpretation.mjs").read_bytes()).hexdigest()[:10]
+if f"./assets/interpretation.mjs?v={rules_version}'" not in html:
+    errors.append(f"index.html must import ./assets/interpretation.mjs?v={rules_version} (the file changed, so its version must too)")
 for forbidden in (">LIVE<", "hazardous", "safe limit", "receive less investment",
                   "LOWER RISK", "NYC Healthy Benchmark", "investment_eligible !== false", "sidewalk shade", "\u2014"):
     if forbidden.lower() in html.lower(): errors.append(f"unsupported UI language remains: {forbidden}")
