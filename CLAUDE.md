@@ -29,12 +29,21 @@ python3 -m http.server 8000              # preview locally
 ## Data rules
 
 - **Missing is never zero, and low or missing never means "safe".** People could make safety decisions from this site.
-- **Don't mix geographies.** Trees use 2010 NTAs, heat uses 2020 NTAs, and flood uses census tracts; their boundaries don't match. Any conversion must be documented, tested, and labeled as an estimate.
+- **Don't mix geographies.** Trees use 2010 NTAs, heat uses 2020 NTAs, and flood uses 2020 census tracts; their boundaries don't match. Any conversion must be documented, tested, and labeled as an estimate.
 - **Don't compare income with the 1-5 heat score.** The city builds that score partly from income, so the comparison is circular. Use surface temperature or green space.
 - **Describe patterns, not causes.** The data can't show why a difference exists.
-- **Describe conditions, not communities.** Never rank or label neighborhoods as "bad", especially alongside race or income.
+- **Describe conditions, not communities.** Comparing measured conditions is fine. Never describe a community itself as bad, especially alongside race or income.
 - **No AI-generated text on the live site.** Explanations must come from tested rules so they can't invent facts.
+- **Area averages don't describe individuals.** A hot neighborhood doesn't mean every home in it is hot, and redrawing the boundaries can change the result.
+- **Show uncertainty.** Survey estimates such as income have margins of error. Show them, or say when the source doesn't publish them.
 - New sources go in `data/sources.json`, with methods and limits in `docs/methodology.md`.
+
+## GIS rules
+
+- **Measure in EPSG:2263 (feet), never in raw latitude and longitude.** Publish GeoJSON in EPSG:4326. Use official land area for density, because polygons can include water.
+- **Join on official codes, not names.** After every join, check that no areas were dropped or duplicated.
+- **Map rates, not raw counts.** Larger areas have more of everything, so color by density or percent.
+- **Expect nearby areas to be similar.** This can make a correlation look more certain than it is, so say so in any finding.
 
 ## Done means
 
