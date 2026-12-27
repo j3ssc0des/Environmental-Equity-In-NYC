@@ -227,6 +227,7 @@ test('tree panel separates dead trees and shows missing data', async ({ page }, 
   await expect(page.locator('#tp-trees-dead')).toContainText(/dead trees and .* stumps/);
   await expect(page.locator('#tp-change-note')).toContainText(/^About \d% of 2005–06 trees in Brooklyn aren't in these counts\. Details$/);
   await expect(page.locator('#finding-change')).toContainText('New York City recorded about 12% more living street trees');
+  await expect(page.locator('#finding-heat')).toContainText('Summer surface temperatures differ by about 10°F');
   await selectTreeNeighborhood(page, 'Rikers Island');
   await expect(page.locator('#tp-trees-count')).toHaveText('No data');
   await expect(page.locator('#tp-change')).toHaveText('No data');
