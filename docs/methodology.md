@@ -6,6 +6,8 @@ This site is an environmental-data exploration tool. It is not a risk assessment
 
 Tree mode uses 2010 Neighborhood Tabulation Areas (NTAs), matching the codes carried by the 2005–06 and 2015–16 Street Tree Census products. Heat mode uses 2020 NTAs, matching the official 2023 HVI file. The two boundary systems are switched as separate layers and are never treated as interchangeable.
 
+The 2010 NTA shapes are assembled from the US Census Bureau's 2010 tract boundaries (`gz_2010_36_140_00_500k`), joined to NTAs with NYC Planning's official tract-to-NTA table. These boundaries are simplified for mapping at 1:500,000 scale, so edges are approximate. Land area is the sum of each tract's published `CENSUSAREA`, which excludes water, converted from square miles to square kilometers.
+
 When a visitor switches between tree and heat modes, the interface preserves the selected map location and opens the polygon from the other dataset that contains that point. This is a navigation aid, not a data crosswalk: the panel and report continue to identify each record by its own NTA name, code, vintage, and source year.
 
 The downloadable combined location report applies the same point-in-polygon navigation rule. It presents the resulting 2010 tree NTA and 2020 heat NTA as separate records with separate analyses and source notes; it does not merge, average, or transfer values between the boundary systems.
@@ -54,7 +56,7 @@ The optional neighborhood interpretation is generated locally from explicit rule
 
 ## Flood vulnerability
 
-Flood mode uses New York City's official Flood Vulnerability Index (`mrjc-v9pm`) directly on the dataset's census-tract polygons. The default flood layer is the published present storm-surge FVI (`ss_cur`), scored from 1 to 5. The inspector also reports the Flood Susceptibility to Harm and Recovery Index and the published 2050s and 2080s storm-surge scenarios. No tract-to-NTA conversion is performed.
+Flood mode uses New York City's official Flood Vulnerability Index (`mrjc-v9pm`) directly on the dataset's 2020 census-tract polygons. The default flood layer is the published present storm-surge FVI (`ss_cur`), scored from 1 to 5. The inspector also reports the Flood Susceptibility to Harm and Recovery Index and the published 2050s and 2080s storm-surge scenarios. No tract-to-NTA conversion is performed.
 
 Most tracts do not have a score for every hazard scenario. Missing means that the official dataset does not publish a score for that tract and scenario; it is not converted to zero, “low risk,” or “safe.” The FVI is an area-level relative index, not a parcel flood map, insurance determination, or prediction of a specific event.
 
