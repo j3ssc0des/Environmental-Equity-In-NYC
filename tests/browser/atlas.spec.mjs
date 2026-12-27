@@ -31,6 +31,7 @@ test('metric switch preserves location and synchronizes the heat legend', async 
   await page.locator('.mtab[data-tab="heat"]').click();
   await expect(page).toHaveURL(/#heat=/);
   await expect(page.locator('#tp-heat-score')).not.toHaveText('—');
+  await expect(page.locator('#tp-heat-summary')).toContainText('vulnerable to extreme heat');
   await expect(page.locator('#nta-boro')).not.toHaveText('');
 
   const mapFrame = page.frameLocator('#map-frame');
@@ -229,6 +230,32 @@ test('tree panel separates dead trees and shows missing data', async ({ page }, 
   await expect(page.locator('#tp-trees-count')).toHaveText('No data');
   await expect(page.locator('#tp-change')).toHaveText('No data');
   await expect(page.locator('#tp-density-comparison')).toBeHidden();
+});
+
+test('tree change map uses percent classes and has no centroid heatmap', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'covered by desktop interaction test');
+  await waitForAtlas(page);
+  const result = await page.locator('#map-frame').evaluate(frame => {
+    const layers = frame.contentWindow.__layerMap;
+    const expected = pct => pct < -10 ? '#d73027' : pct < -5 ? '#f46d43' : pct < 5 ? '#ffffbf'
+      : pct < 25 ? '#a1dab4' : pct < 75 ? '#41b6c4' : '#253494';
+    let checked = 0;
+    const wrong = [];
+    const visit = layer => {
+      const props = layer.feature?.properties;
+      if (props) {
+        checked += 1;
+        const color = props.pct_change == null ? '#39433d' : expected(props.pct_change);
+        if (String(layer.options.fillColor).slice(0, 7).toLowerCase() !== color) wrong.push(props.nta_name);
+      } else layer.eachLayer?.(visit);
+    };
+    visit(layers['Tree Change 2005→2015']);
+    return { checked, wrong, names: Object.keys(layers) };
+  });
+  expect(result.checked).toBe(195);
+  expect(result.wrong).toEqual([]);
+  expect(result.names).not.toContain('Tree Density Heatmap');
+  await expect(page.frameLocator('#map-frame').locator('#leg-change')).toContainText('Little change (within 5%)');
 });
 
 test('mobile layout keeps map controls and metric tabs usable', async ({ page }, testInfo) => {

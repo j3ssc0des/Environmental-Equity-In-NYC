@@ -102,6 +102,15 @@ function treeInterpretation(p, references) {
   };
 }
 
+// Low scores still carry a warning because a low score does not mean no heat risk.
+const HEAT_SUMMARIES = {
+  1: 'This area is among the least vulnerable to extreme heat in the city, but heat can still be dangerous here.',
+  2: 'This area is less vulnerable to extreme heat than most of the city, but heat can still be dangerous here.',
+  3: 'This area is about in the middle of the city for vulnerability to extreme heat.',
+  4: 'This area is more vulnerable to extreme heat than most of the city.',
+  5: 'This area is among the most vulnerable to extreme heat in the city.',
+};
+
 function heatInterpretation(p, references) {
   const name = p.nta_name || 'This area';
   const score = finite(p.hvi_score);
@@ -121,6 +130,7 @@ function heatInterpretation(p, references) {
   const distribution = sameScore ? `; ${sameScore} of ${rows.length} covered NTAs share that score` : '';
 
   return {
+    summary: HEAT_SUMMARIES[Math.round(score)],
     text: `${name} has an official 2023 Heat Vulnerability Index score of ${Math.round(score)} out of 5${distribution}. Among the same official HVI records, its published ${components.join(', and ')}. These are descriptive comparisons on 2020 NTA geography: a lower score does not mean no heat risk, and the data do not predict an individual health outcome or establish causation.`,
     sources: [HVI_SOURCE],
   };

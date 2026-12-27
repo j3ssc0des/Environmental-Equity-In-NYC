@@ -126,6 +126,7 @@ for forbidden in ("CartoDB dark_matter", "CartoDB positron"):
     if forbidden in pipeline: errors.append(f"retired basemap remains in build: {forbidden}")
 for forbidden in ("basemaps.cartocdn.com", "Dark (default)", '"Light"'):
     if forbidden in map_html: errors.append(f"retired basemap remains in generated map: {forbidden}")
+if "Tree Density Heatmap" in map_html: errors.append("retired centroid heatmap remains in generated map")
 if "https://tile.openstreetmap.org/{z}/{x}/{y}.png" not in map_html:
     errors.append("OpenStreetMap street basemap is missing")
 interpretation=(ROOT/"assets/interpretation.mjs").read_text()
