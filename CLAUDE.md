@@ -50,6 +50,7 @@ python3 -m http.server 8000              # preview locally
 - **Docs only:** links and commands are correct.
 - **Interface or wording:** `npm test` and `npm run test:e2e` pass, and it was checked at phone width. Small text has at least 4.5:1 contrast.
 - **Data or map:** all of the above, plus audit, rebuild, and validation. Update the methodology if a method changed.
+- **Every change:** update the affected docs in the same pull request. Stale docs mislead readers and future sessions.
 - Say plainly what failed or wasn't checked.
 
 ## Deploying
