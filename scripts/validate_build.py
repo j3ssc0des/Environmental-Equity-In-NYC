@@ -118,6 +118,8 @@ else:
             errors.append(f"FVI field {field} is outside the official 1-5 range")
 html=(ROOT/"index.html").read_text()
 map_html=(ROOT/"nyc_trees_map.html").read_text()
+preview=re.search(r'property="og:image" content="https://j3ssc0des\.github\.io/Environmental-Equity-In-NYC/([^"]+)"',html)
+if not preview or not (ROOT/preview.group(1)).exists(): errors.append("the link preview image is missing")
 for forbidden in (">LIVE<", "hazardous", "safe limit", "receive less investment",
                   "LOWER RISK", "NYC Healthy Benchmark", "investment_eligible !== false", "sidewalk shade", "\u2014"):
     if forbidden.lower() in html.lower(): errors.append(f"unsupported UI language remains: {forbidden}")
