@@ -23,7 +23,7 @@
       --surface:      #111820;
       --border:       #1a2620;
       --text:         #cce0cc;
-      --muted:        #4d6b52;
+      --muted:        #8aab90;
       --amber:        #f5b800;
       --orange:       #d94f00;
       --crimson:      #6d0000;
@@ -171,7 +171,7 @@
       background: #090d11; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
       font: 0.72rem var(--sans); outline: none; transition: border-color .15s, box-shadow .15s;
     }
-    .nta-search::placeholder { color: #48604e; }
+    .nta-search::placeholder { color: var(--muted); }
     .nta-search:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47,160,94,.1); }
     .search-wrap { position: relative; z-index: 1200; }
     .nta-suggestions {
@@ -401,7 +401,11 @@
     .data-sources a { color: var(--green); text-decoration: none; }
     .data-sources a:hover { text-decoration: underline; }
     .footer-credit { font-size: 0.75rem; color: var(--muted); }
+    .footer-note a { color: var(--green); }
     .footer-note { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); letter-spacing: 0.04em; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+
+    .plain-summary { font-size: 0.95rem; line-height: 1.45; color: #fff; margin-bottom: 10px; }
+    .plain-summary:empty { display: none; }
 
     /* ── SCORE DETAILS ───────────────────────────────────── */
     .score-breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
@@ -428,7 +432,7 @@
       .hero h1 { font-size: 1.05rem; }
       .hero p { font-size: 0.75rem; text-align: left; }
       .nav-right { display: none; }
-      .nav-tab { min-width: 0; padding: 6px 4px; font-size: 0.5rem; }
+      .nav-tab { min-width: 0; padding: 6px 4px; font-size: 0.68rem; }
       .stat { margin: 0; }
     }
   </style>
@@ -540,6 +544,7 @@
             <!-- HEAT TAB PANEL: official values on their native 2020 NTA geography -->
             <div class="tab-panel" id="tp-heat">
               <div class="hero-stat">
+                <p class="plain-summary" id="tp-heat-summary"></p>
                 <div class="hero-num" id="tp-heat-score"></div>
                 <div class="hero-label">Official 2023 Heat Vulnerability Index score, out of 5</div>
               </div>
@@ -692,7 +697,6 @@ const THEMATIC_MAP_LAYERS = [
   'Tree Density (2015)',
   'Tree Density (2005)',
   'Tree Change 2005→2015',
-  'Tree Density Heatmap',
   'Heat Vulnerability Index (2023)',
   'Flood Vulnerability - Present Storm Surge',
 ];
@@ -889,6 +893,7 @@ function updateHeatPanel(p) {
   const badge = document.getElementById('eq-badge');
   badge.textContent = 'OFFICIAL HVI';
   badge.style.cssText = 'background:rgba(227,74,51,.12);border:1px solid #e34a33;color:#fdbb84';
+  document.getElementById('tp-heat-summary').textContent = buildInterpretation(p, 'heat').summary || '';
   document.getElementById('tp-heat-score').textContent = `${Number(p.hvi_score).toFixed(0)} / 5`;
   document.getElementById('tp-heat-temp').textContent = `${Number(p.surface_temp_f).toFixed(1)}°F`;
   document.getElementById('tp-heat-green').textContent = `${Number(p.greenspace_pct).toFixed(1)}%`;

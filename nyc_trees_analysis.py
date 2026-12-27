@@ -20,7 +20,6 @@ import numpy as np
 import pandas as pd
 import folium
 from folium import GeoJson, LayerControl
-from folium.plugins import HeatMap
 from branca.colormap import StepColormap
 from branca.element import Element
 import geopandas as gpd
@@ -65,6 +64,13 @@ def _assert_unique_nta(frame, stage):
     duplicates=frame.loc[frame["nta_code"].duplicated(keep=False),"nta_code"].dropna().unique()
     if len(duplicates):
         raise ValueError(f"Duplicate NTA codes after {stage}: {sorted(duplicates.tolist())}")
+
+def _assert_land_area(frame, column):
+    """Stop the build, naming each NTA whose land area is missing or not positive."""
+    bad = frame.loc[~(frame[column] > 0), ["nta_code", "nta_name"]]
+    if len(bad):
+        names = ", ".join(f"{row.nta_code} ({row.nta_name})" for row in bad.itertuples())
+        raise ValueError(f"Missing or non-positive land area for {len(bad)} NTAs: {names}")
 
 def _tract_name(geoid):
     """Format an 11-digit tract GEOID, e.g. 36047058000 -> 'Census tract 580'."""
@@ -206,7 +212,9 @@ try:
     print(f"   ✓ {len(placed):,} placed · {tree_2005_unassigned_count:,} left out · "
           f"coverage {tree_2005_mapping_coverage_pct:.1f}%")
 
-    # Census TIGER land area excludes water and is already measured in m².
+    # CENSUSAREA is land area in square miles, excluding water; it was converted to km² above.
+    # Check before rounding and clipping, which would hide a zero or negative area.
+    _assert_land_area(merged, "land_km2")
     merged["area_km2"] = merged["land_km2"].round(2).clip(lower=0.1)
 
     # Centroid lat/lon for circle markers
@@ -314,7 +322,8 @@ except Exception as exc:
 # 3.  DERIVED METRICS
 # ════════════════════════════════════════════════════════════════
 
-merged["area_km2"]     = pd.to_numeric(merged["area_km2"], errors="coerce").fillna(1)
+merged["area_km2"]     = pd.to_numeric(merged["area_km2"], errors="raise")
+_assert_land_area(merged, "area_km2")
 merged["density_2015"] = (merged["trees_2015"].astype("Float64") / merged["area_km2"]).round(1).astype(float)
 merged["density_2005"] = (merged["trees_2005"].astype("Float64") / merged["area_km2"]).round(1).astype(float)
 merged["tree_change"]  = merged["trees_2015"] - merged["trees_2005"]
@@ -416,18 +425,21 @@ DENSITY_CM = StepColormap(
     caption="Tree Density (trees / km²)",
 )
 
-# TREE CHANGE 2005→2015: 5-step diverging, symmetric around 0
-_change_colors = ["#d73027", "#f46d43", "#ffffbf", "#74add1", "#313695"]
-_change_abs_max = max(
-    abs(float(merged["tree_change"].quantile(0.05))),
-    abs(float(merged["tree_change"].quantile(0.95))),
-)
-_change_vmin, _change_vmax = -_change_abs_max, _change_abs_max
-_change_breaks = _ensure_breaks([float(x) for x in np.linspace(_change_vmin, _change_vmax, 6)])
+# TREE CHANGE 2005→2015: percent, so large neighborhoods do not stand out just for being large.
+# Fixed breaks keep "little change" meaning within 5%, whatever the data look like.
+_change_classes = [
+    ("#d73027", "Lost more than 10%"),
+    ("#f46d43", "Lost 5–10%"),
+    ("#ffffbf", "Little change (within 5%)"),
+    ("#a1dab4", "Gained 5–25%"),
+    ("#41b6c4", "Gained 25–75%"),
+    ("#253494", "Gained more than 75%"),
+]
+_change_breaks = [-100, -10, -5, 5, 25, 75, max(100, float(merged["pct_change"].max()) + 1)]
 CHANGE_CM = StepColormap(
-    colors=_change_colors, index=_change_breaks,
-    vmin=_change_vmin, vmax=_change_vmax,
-    caption="Tree Count Change (2005 → 2015)",
+    colors=[color for color, _ in _change_classes], index=_change_breaks,
+    vmin=_change_breaks[0], vmax=_change_breaks[-1],
+    caption="Live Tree Change, % (2005 → 2015)",
 )
 
 # OFFICIAL 2023 HVI: fixed published ranks, 1 (lowest) to 5 (highest)
@@ -491,7 +503,7 @@ def make_layer(value_col, colormap, layer_name, show=False, frame=None):
 # ── Add all layers ───────────────────────────────────────────────
 tree_density_2015_layer = make_layer("density_2015", DENSITY_CM, "Tree Density (2015)", show=True)
 tree_density_2005_layer = make_layer("density_2005", DENSITY_CM, "Tree Density (2005)", show=False)
-tree_change_layer = make_layer("tree_change", CHANGE_CM, "Tree Change 2005→2015", show=False)
+tree_change_layer = make_layer("pct_change", CHANGE_CM, "Tree Change 2005→2015", show=False)
 heat_hvi_layer = make_layer(
     "hvi_score", HVI_CM, "Heat Vulnerability Index (2023)",
     show=False, frame=heat_gdf.to_crs("EPSG:4326"),
@@ -511,23 +523,6 @@ _atlas_layer_vars = {
     "Heat Vulnerability Index (2023)": heat_hvi_layer.get_name(),
     "Flood Vulnerability - Present Storm Surge": flood_fvi_layer.get_name(),
 }
-
-# ── Tree density heatmap (centroid-based) ────────────────────────
-heat_fg = folium.FeatureGroup(name="Tree Density Heatmap", show=False)
-heat_pts = []
-for _, row in merged.dropna(subset=["density_2015"]).iterrows():
-    try:
-        lat_ = float(row["lat"])
-        lon_ = float(row["lon"])
-        weight = min(float(row["density_2015"]) / 1500, 1.0)
-        heat_pts.append([lat_, lon_, weight])
-    except Exception:
-        continue
-HeatMap(heat_pts, min_opacity=0.3, radius=25, blur=20,
-        gradient={"0.3":"#052e16","0.6":"#15803d","0.85":"#86efac","1.0":"#ffffff"}
-        ).add_to(heat_fg)
-heat_fg.add_to(m)
-_atlas_layer_vars["Tree Density Heatmap"] = heat_fg.get_name()
 
 # ── Layer control ────────────────────────────────────────────────
 LayerControl(collapsed=True, position="topright").add_to(m)
@@ -562,8 +557,10 @@ _TOOLTIP_JS = """
       var cc=chg>=0?'#2fa05e':'#d94f00';
       html+='<div style="color:'+cc+';font-size:11px">'
            +(chg>=0?'+':'-')
-           +Math.abs(chg).toLocaleString()+' live trees since 2005</div>'
-           +'<span style="color:#9aa59f;font-size:10px">Gains may be overstated</span>';
+           +Math.abs(chg).toLocaleString()+' live trees since 2005'
+           +(p.pct_change==null?'':' ('+(p.pct_change>=0?'+':'-')+Math.abs(p.pct_change).toFixed(1)+'%)')+'</div>'
+           +'<span style="color:#9aa59f;font-size:10px">Gains may be overstated'
+           +(p.trees_2005<1000?'<br>Small 2005 count: the percent can look extreme':'')+'</span>';
     }else{
       html+='<span style="color:#9aa59f;font-size:10px">Official source geography</span>';
     }
@@ -650,12 +647,8 @@ _leg_density = (
     + _lr("#39433d", "No data")
 )
 _leg_change = (
-    "<h4>Live Tree Change 2005&#x2192;2015</h4>"
-    + _lr("#d73027", f"{_change_breaks[0]:,.0f} &#x2013; {_change_breaks[1]:,.0f} big loss")
-    + _lr("#f46d43", f"{_change_breaks[1]:,.0f} &#x2013; {_change_breaks[2]:,.0f}")
-    + _lr("#ffffbf", f"{_change_breaks[2]:,.0f} &#x2013; {_change_breaks[3]:,.0f} no change")
-    + _lr("#74add1", f"{_change_breaks[3]:,.0f} &#x2013; {_change_breaks[4]:,.0f}")
-    + _lr("#313695", f"{_change_breaks[4]:,.0f} &#x2013; {_change_breaks[5]:,.0f} big gain")
+    "<h4>Live Tree Change 2005&#x2192;2015 (%)</h4>"
+    + "".join(_lr(color, label) for color, label in _change_classes)
     + _lr("#39433d", "No data")
     + "<span>Gains may be overstated</span>"
 )
