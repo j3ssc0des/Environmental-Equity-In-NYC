@@ -270,3 +270,30 @@ test('mobile layout keeps map controls and metric tabs usable', async ({ page },
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test('phone taps show the whole panel and leave nothing stuck on the map', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'touch-only behavior');
+  await waitForAtlas(page);
+  await expect(page.locator('#finding-heat')).toBeHidden();
+  const map = page.frameLocator('#map-frame');
+  const outlines = () => map.locator('path.leaflet-interactive').evaluateAll(paths => paths.filter(path => Number(path.getAttribute('stroke-width')) > 1).length);
+  const box = await page.locator('#map-frame').boundingBox();
+  await page.touchscreen.tap(box.x + box.width * 0.56, box.y + box.height * 0.5);
+  await expect(page.locator('#nta-data')).toHaveClass(/visible/);
+  await expect(map.locator('#custom-tooltip')).toBeHidden();
+  await expect.poll(outlines).toBe(1);
+  await expect(page.locator('#nta-name')).toBeInViewport();
+  await expect(page.locator('#tp-density-comparison')).toBeInViewport();
+  const inner = await page.locator('#panel-body').evaluate(node => node.scrollHeight - node.clientHeight);
+  expect(inner).toBeLessThanOrEqual(1);
+
+  await page.locator('#map-frame').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.touchscreen.tap(box.x + box.width * 0.62, box.y + box.height * 0.9);
+  await expect(page.locator('#nta-data')).not.toHaveClass(/visible/);
+  await expect(map.locator('#custom-tooltip')).toBeHidden();
+  await expect.poll(outlines).toBe(0);
+
+  await page.locator('.nav-tab[data-tab="borough"]').click();
+  await expect(page.locator('#finding-heat')).toBeVisible();
+});

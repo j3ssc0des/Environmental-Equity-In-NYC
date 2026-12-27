@@ -434,7 +434,11 @@
       .hero { align-items: center; }
       .dashboard { flex-direction: column; height: auto; min-height: 0; margin: 0; border-left: 0; border-right: 0; border-radius: 0; box-shadow: none; }
       .map-col { flex: none; height: 52vh; border-right: none; border-bottom: 1px solid var(--border); }
-      .panel-col { flex: none; height: 520px; }
+      /* The panel grows to fit, so there is no second scroll area inside the page. */
+      .dashboard, .panel-col { overflow: visible; }
+      .panel-col { flex: none; scroll-margin-top: 96px; }
+      .panel-body { flex: none; overflow: visible; }
+      .placeholder { min-height: 200px; }
       .footer-row { flex-direction: column; align-items: flex-start; }
     }
     @media (max-width: 600px) {
@@ -614,6 +618,25 @@
 
   <!-- ② BOROUGH STATS TAB ──────────────────────────────────── -->
   <div id="tab-borough" class="tab-view">
+    <!-- KEY FINDINGS ───────────────────────────────────────────── -->
+    <div class="findings">
+      <div class="section-label">Key findings</div>
+      <div class="findings-grid">
+        <div class="finding">
+          <div class="finding-tag">Street-tree gap</div>
+          <p id="finding-spread">Street-tree density varies widely from neighborhood to neighborhood.</p>
+        </div>
+        <div class="finding">
+          <div class="finding-tag">Summer heat gap</div>
+          <p id="finding-heat">Summer surface temperatures vary from neighborhood to neighborhood.</p>
+        </div>
+        <div class="finding">
+          <div class="finding-tag">Street-tree change</div>
+          <p id="finding-change">Recorded live street trees changed between the two censuses.</p>
+        </div>
+      </div>
+    </div>
+
     <div class="tabview-inner">
       <div class="tv-header">
         <div class="tv-title">Borough comparison</div>
@@ -634,25 +657,6 @@
             <tbody id="borough-tbody"></tbody>
           </table>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- KEY FINDINGS ───────────────────────────────────────────── -->
-  <div class="findings">
-    <div class="section-label">Key findings</div>
-    <div class="findings-grid">
-      <div class="finding">
-        <div class="finding-tag">Street-tree gap</div>
-        <p id="finding-spread">Street-tree density varies widely from neighborhood to neighborhood.</p>
-      </div>
-      <div class="finding">
-        <div class="finding-tag">Summer heat gap</div>
-        <p id="finding-heat">Summer surface temperatures vary from neighborhood to neighborhood.</p>
-      </div>
-      <div class="finding">
-        <div class="finding-tag">Street-tree change</div>
-        <p id="finding-change">Recorded live street trees changed between the two censuses.</p>
       </div>
     </div>
   </div>
@@ -1223,12 +1227,14 @@ window.addEventListener('message', function(e) {
     const floodProps = floodData.find(d => d.geoid === clicked.geoid) || clicked;
     switchMetricTab('flood');
     openFloodTract(floodProps);
+    showPanelOnPhone();
     return;
   }
   if (clicked.dataset_geography === 'NTA2020') {
     const heatProps = heatData.find(d => d.nta_code === clicked.nta_code) || clicked;
     switchMetricTab('heat');
     openHeatNeighborhood(heatProps, false);
+    showPanelOnPhone();
     return;
   }
   if (currentMetric !== 'trees') switchMetricTab('trees');
@@ -1237,7 +1243,15 @@ window.addEventListener('message', function(e) {
     (!clicked.nta_code && d.nta_name === clicked.nta_name)
   ) || clicked;
   openNeighborhood(props, false);
+  showPanelOnPhone();
 });
+
+// On phones the panel sits below the map. Scroll only as far as needed to show all of it,
+// which keeps as much of the map in view as possible.
+function showPanelOnPhone() {
+  if (!window.matchMedia('(max-width: 820px)').matches) return;
+  requestAnimationFrame(() => document.querySelector('.panel-col').scrollIntoView({ block:'nearest' }));
+}
 
 /* ── MAP HELPERS ───────────────────────────────────────────── */
 function highlightNTA(ntaName) {
@@ -1401,6 +1415,12 @@ function injectIntoIframe() {
               var lid=L.stamp(sub);
               if(!_handledIds[lid]){
                 _handledIds[lid]=true;
+                /* Remember the resting style now. Reading it at selection time would
+                   save the hover outline and leave it on the map after deselecting. */
+                if(sub.options) sub.__atlasRestStyle={
+                  color:sub.options.color,weight:sub.options.weight,opacity:sub.options.opacity,
+                  fillOpacity:sub.options.fillOpacity
+                };
                 sub.on('click',function(e){
                   window.parent.postMessage({
                     type:'nta_click',props:e.target.feature.properties,
@@ -1463,7 +1483,7 @@ function injectIntoIframe() {
             if(!map.hasLayer(layer)) return;
             walkFeatures(layer,function(sub){
               if(String(sub.feature.properties[field])===String(value)){
-                if(!sub.__atlasBaseStyle) sub.__atlasBaseStyle={
+                if(!sub.__atlasBaseStyle) sub.__atlasBaseStyle=sub.__atlasRestStyle||{
                   color:sub.options.color,weight:sub.options.weight,opacity:sub.options.opacity,
                   fillOpacity:sub.options.fillOpacity
                 };
