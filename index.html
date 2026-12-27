@@ -638,8 +638,8 @@
         <p id="finding-spread">Street-tree density varies widely from neighborhood to neighborhood.</p>
       </div>
       <div class="finding">
-        <div class="finding-tag">Official heat context</div>
-        <p>Heat mode uses NYC DOHMH's published 2023 HVI scores directly on 2020 NTA boundaries.</p>
+        <div class="finding-tag">Summer heat gap</div>
+        <p id="finding-heat">Summer surface temperatures vary from neighborhood to neighborhood.</p>
       </div>
       <div class="finding">
         <div class="finding-tag">Street-tree change</div>
@@ -680,7 +680,7 @@
   </footer>
 
 <script type="module">
-import { buildInterpretation, treeChangeFinding } from './assets/interpretation.mjs';
+import { buildInterpretation, heatFinding, treeChangeFinding } from './assets/interpretation.mjs';
 
 /* ── SHARED STATE ──────────────────────────────────────────── */
 let ntaData      = [];
@@ -1616,6 +1616,8 @@ function setHeatData(rows) {
     throw new Error('Official HVI snapshot did not pass client-side completeness checks');
   }
   heatData = validated;
+  const heatText = heatFinding(heatData);
+  if (heatText) document.getElementById('finding-heat').textContent = heatText;
   document.documentElement.dataset.heatReady = 'true';
   updateDataStatus();
   if (currentMetric === 'heat' && currentNeighborhood && currentNeighborhood.dataset_geography === 'NTA2010') {

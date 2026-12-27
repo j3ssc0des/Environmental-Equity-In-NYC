@@ -185,3 +185,18 @@ export function treeChangeFinding(rows) {
     : `Results differed by borough, from ${size(low.pct)} ${direction(low.pct)} in ${low.name} to ${size(high.pct)} ${direction(high.pct)} in ${high.name}.`;
   return `New York City recorded ${size(city)} ${direction(city)} living street trees in 2015–16 than in 2005–06. ${spread}`;
 }
+
+// Range of official daytime summer surface temperatures, and where the hottest areas are.
+// Returns null when any temperature is missing, rather than ranking a partial list.
+export function heatFinding(rows) {
+  const list = rows.map(row => ({ name: row.nta_name, borough: row.boro_name, temp: finite(row.surface_temp_f) }));
+  if (list.length < 10 || list.some(row => row.temp === null)) return null;
+  list.sort((a, b) => b.temp - a.temp);
+  const hot = list[0];
+  const cool = list[list.length - 1];
+  const counts = {};
+  for (const row of list.slice(0, 10)) counts[row.borough] = (counts[row.borough] || 0) + 1;
+  const [borough, count] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  const where = count > 5 ? ` ${count} of the 10 hottest are in ${borough === 'Bronx' ? 'the Bronx' : borough}.` : '';
+  return `Summer surface temperatures differ by about ${Math.round(hot.temp - cool.temp)}°F across neighborhoods, from ${formatNumber(cool.temp, 1)}°F in ${cool.name} to ${formatNumber(hot.temp, 1)}°F in ${hot.name}.${where} This is the heat of surfaces like pavement and roofs, not the air.`;
+}

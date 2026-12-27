@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { buildInterpretation, treeChangeFinding } from '../assets/interpretation.mjs';
+import { buildInterpretation, heatFinding, treeChangeFinding } from '../assets/interpretation.mjs';
 
 const snapshot = JSON.parse(await readFile(new URL('../data/processed/nta_environmental_snapshot.geojson', import.meta.url), 'utf8'));
 const heatSnapshot = JSON.parse(await readFile(new URL('../data/processed/nta2020_heat_vulnerability.geojson', import.meta.url), 'utf8'));
@@ -137,4 +137,13 @@ test('tree change finding uses complete borough totals', () => {
   const decline = treeChangeFinding(rows.map(row => row.boro_name === 'Queens' ? { ...row, borough_live_2015: 200000 } : row));
   assert.doesNotMatch(decline, /Every borough/);
   assert.match(decline, /15% fewer in Queens/);
+});
+
+test('heat finding reports the surface temperature range and skips partial data', () => {
+  assert.equal(heatFinding(heatRows),
+    'Summer surface temperatures differ by about 10°F across neighborhoods, from 80.8°F in Financial District-Battery Park City to 90.8°F in Queens Village. 7 of the 10 hottest are in Queens. This is the heat of surfaces like pavement and roofs, not the air.');
+  assert.equal(heatFinding(heatRows.map((row, i) => i ? row : { ...row, surface_temp_f: null })), null);
+  assert.equal(heatFinding([]), null);
+  const mixed = heatRows.map((row, i) => ({ ...row, boro_name: ['Bronx', 'Brooklyn', 'Queens'][i % 3], surface_temp_f: 80 + i / 100 }));
+  assert.doesNotMatch(heatFinding(mixed), /of the 10 hottest/);
 });
