@@ -21,6 +21,7 @@ python scripts/audit_sources.py          # sources reachable, fields unchanged
 python nyc_trees_analysis.py             # rebuild data and map (needs internet)
 python scripts/validate_build.py         # validate output
 python scripts/verify_tree_placement.py  # check the 2005 tree-placement rule
+python scripts/check_docs.py             # docs match the sources and data
 npm test                                 # interpretation rules
 npm run test:e2e                         # browser tests
 python3 -m http.server 8000              # preview locally
