@@ -30,7 +30,20 @@ for path in ("README.md","docs/data-catalog.md","index.html"):
 trees,flood=props("nta_environmental_snapshot"),props("census_tract_flood_vulnerability")
 def total(field): return sum(p.get(field) or 0 for p in trees)
 unplaced=trees[0]["tree_2005_unassigned_count"]
+heat=sorted(props("nta2020_heat_vulnerability"),key=lambda p:-p["surface_temp_f"])
+boroughs={p["boro_name"]:(p["borough_live_2005"],p["borough_live_2015"]) for p in trees}
+growth={name:100*(after/before-1) for name,(before,after) in boroughs.items()}
+city_growth=100*(sum(b for _,b in boroughs.values())/sum(a for a,_ in boroughs.values())-1)
+densities=[p["density_2015"] for p in trees if p["density_2015"] is not None and not p["nta_code"].endswith(("98","99"))]
+queens_hot=sum(p["boro_name"]=="Queens" for p in heat[:10])
+if not 0<growth["Queens"]<1: errors.append("README.md says Queens tree growth is less than 1%, which no longer matches the data")
 facts={
+    "README.md":{
+        "citywide tree growth":f"about {city_growth:.0f}% more living street trees", "Bronx tree growth":f"The Bronx grew about {growth['Bronx']:.0f}%",
+        "street-tree density range":f"from {min(densities):,.0f} to {max(densities):,.0f}",
+        "surface temperature range":f"about {heat[0]['surface_temp_f']-heat[-1]['surface_temp_f']:.0f}°F between neighborhoods",
+        "hottest neighborhoods in Queens":f"{queens_hot} of the 10 hottest are in Queens",
+    },
     "docs/methodology.md":{
         "dead 2015 trees":f"{total('dead_2015'):,}", "2015 stumps":f"{total('stumps_2015'):,}",
         "city-coded 2005 trees":f"{total('trees_2005')-total('trees_2005_placed'):,}",

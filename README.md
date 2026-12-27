@@ -1,10 +1,26 @@
 # NYC Environmental Atlas
 
-[View the deployed site](https://j3ssc0des.github.io/Environmental-Equity-In-NYC)
+**Look up the street trees, summer heat, and flood vulnerability in any New York City neighborhood.** This free map puts official city data in one place and explains it in plain language.
+
+### [Open the live map](https://j3ssc0des.github.io/Environmental-Equity-In-NYC/)
+
+[![Map of New York City colored by heat vulnerability, with details for Queens Village shown beside it](assets/site-preview.jpg)](https://j3ssc0des.github.io/Environmental-Equity-In-NYC/)
+
+## What the data shows
+
+- **The city recorded about 12% more living street trees in 2015–16 than in 2005–06.** The Bronx grew about 37%, while Queens grew less than 1%.
+- **Street trees are unevenly spread.** Among standard neighborhoods, the number per square kilometer ranges from 274 to 2,428.
+- **Summer surface temperatures differ by about 10°F between neighborhoods.** 7 of the 10 hottest are in Queens.
+
+These are patterns, not causes. The [methodology](docs/methodology.md) explains how each number is calculated and what it can't show.
+
+## How it works
+
+- **Python, pandas, and GeoPandas** combine tree, heat, flood, and boundary data that use different neighborhood maps.
+- **Folium, HTML, and JavaScript** turn it into an interactive map that works on phones and computers.
+- **GitHub Actions** rebuilds everything from the official sources every week and publishes only if the data checks and browser tests pass.
 
 Created by [Jessie You](https://github.com/j3ssc0des).
-
-An expanding, source-transparent atlas of New York City environmental conditions. It currently presents the 2005–06 and 2015–16 NYC Street Tree Censuses, NYC DOHMH's official 2023 Heat Vulnerability Index, and NYC's Flood Vulnerability Index on their native official geographies.
 
 ## Research objective
 

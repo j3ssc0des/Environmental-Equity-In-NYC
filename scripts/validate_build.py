@@ -118,6 +118,8 @@ else:
             errors.append(f"FVI field {field} is outside the official 1-5 range")
 html=(ROOT/"index.html").read_text()
 map_html=(ROOT/"nyc_trees_map.html").read_text()
+preview=re.search(r'property="og:image" content="https://j3ssc0des\.github\.io/Environmental-Equity-In-NYC/([^"]+)"',html)
+if not preview or not (ROOT/preview.group(1)).exists(): errors.append("the link preview image is missing")
 # Browsers keep old files for up to 10 minutes. The version changes with the file, so a new page never loads an old one.
 rules_version=hashlib.sha256((ROOT/"assets/interpretation.mjs").read_bytes()).hexdigest()[:10]
 if f"./assets/interpretation.mjs?v={rules_version}'" not in html:
